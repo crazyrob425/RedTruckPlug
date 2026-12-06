@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Red Truck Dealer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Orbitron:ital,wght@0,600;0,700;0,800;0,900;1,700;1,800;1,900&family=Press+Start+2P&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- 3D WebGL Canvas Mount -->
+    <div id="canvas-container"></div>
+
+    <!-- Subtle Corner Vignette Behind HUD Elements -->
+    <div id="hud-corner-vignette"></div>
+
+    <!-- Streamlined HUD Overlay -->
+    <div id="hud-root">
+      <!-- Top Row: Brand Title + Status Pills (Top-Left) & Shift Stats + Top 20 + Mute (Top-Right) -->
+      <header class="hud-top-bar">
+        <div class="hud-top-left-stack">
+          <div
+            id="hud-brand-logo"
+            class="hud-brand-title"
+            role="button"
+            tabindex="0"
+            title="Click to open Controls &amp; Camera Menu"
+          >Red Truck Dealer</div>
+
+          <!-- Truck Health Bar, Blown Tire Indicators & Active Boost/Tactical Actions -->
+          <div id="hud-health-panel" class="hud-health-panel">
+            <div class="hud-health-row">
+              <span class="hud-health-label">TRUCK HP</span>
+              <span id="hud-hp-val" class="hud-hp-val">20/25</span>
+              <div class="hud-tire-row" id="hud-tire-row" title="Tires Status (Pop as damage builds)">
+                <span class="tire-pip" id="tire-pip-0"></span>
+                <span class="tire-pip" id="tire-pip-1"></span>
+                <span class="tire-pip" id="tire-pip-2"></span>
+                <span class="tire-pip" id="tire-pip-3"></span>
+              </div>
+            </div>
+            <div class="hud-hp-track">
+              <div id="hud-hp-fill" class="hud-hp-fill" style="width: 80%"></div>
+            </div>
+            <div id="hud-gas-badge" class="hud-gas-badge hidden">GAS BOOST +25% · 45s</div>
+
+            <!-- Tactical Upgrades Quick Bar (NOS 15s & Exhaust Donut Decoy) -->
+            <div class="hud-tactical-row">
+              <button id="btn-use-nos" class="hud-tactical-btn is-locked" type="button" title="Activate 15s NOS Boost (SHIFT / F)">
+                <span>NOS</span>
+                <span id="hud-nos-val" class="hud-tactical-val">LVL 2</span>
+              </button>
+              <button id="btn-drop-donut" class="hud-tactical-btn hud-donut-btn is-locked" type="button" title="Drop Exhaust Donut Decoy to pacify 5-O (X / C)">
+                <span>DONUT</span>
+                <span id="hud-donut-val" class="hud-tactical-val">LVL 3</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="hud-toast-banner" class="hud-toast-banner hidden"></div>
+        </div>
+
+        <div class="hud-settings-anchor">
+          <div class="hud-top-right-row">
+            <!-- Top-Right Shift Status: Level, Day, Customers, Bags & Score -->
+            <div id="hud-lap-widget" class="hud-lap-widget">
+              <div id="hud-lap-header" class="hud-lap-header">
+                <span id="hud-level-badge" class="hud-level-pill">LVL 1</span>
+                <span id="hud-day-label">MONDAY</span> · SERVED
+                <span id="hud-customers-served" class="hud-lap-curr">0</span>/<span id="hud-customers-total">8</span>
+              </div>
+              <div id="hud-score-readout" class="hud-score-readout">00000</div>
+              <div class="hud-bags-row">
+                BAGS: <span id="hud-bags-count" class="hud-bags-count">24</span>/<span id="hud-bags-max">24</span>
+                · BANK: <span id="hud-bank-count" class="hud-bank-count">0</span>
+              </div>
+            </div>
+
+            <!-- Top 20 Online Leaderboard Button -->
+            <button
+              id="btn-hud-leaderboard"
+              class="hud-top20-btn"
+              type="button"
+              title="Open Top 20 Online Leaderboard"
+            >TOP 20</button>
+
+            <!-- Top-Right Mute / Unmute Sound Icon Button -->
+            <button
+              id="btn-mute-sound"
+              class="hud-mute-btn is-muted"
+              type="button"
+              aria-label="Toggle Sound (M)"
+              title="Toggle Sound (M)"
+            >
+              <svg id="icon-sound-on" class="mute-svg hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+              <svg id="icon-sound-off" class="mute-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Welcome & Controls Dialog (Shown on Launch & When Clicking Title) -->
+      <div id="welcome-dialog-overlay" class="welcome-dialog-overlay">
+        <div class="welcome-dialog-card" role="dialog" aria-labelledby="welcome-title">
+          <div class="welcome-eyebrow">F-150 NIGHT CAMPAIGN · TOP 20 ONLINE RANKING</div>
+          <h1 id="welcome-title" class="welcome-title">RED TRUCK DEALER</h1>
+          <p class="welcome-briefing-quote">
+            "You have been up all night making enough product for delivery, so lets get 'er done!"
+          </p>
+
+          <div class="driver-callsign-row">
+            <label for="input-driver-name" class="driver-callsign-label">DRIVER CALLSIGN</label>
+            <input
+              id="input-driver-name"
+              class="driver-callsign-input"
+              type="text"
+              maxlength="16"
+              placeholder="AGENT-X"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="welcome-controls-grid">
+            <!-- Drive & Throw Controls -->
+            <div class="welcome-control-block">
+              <div class="welcome-control-label">DRIVE, SLING &amp; TECH</div>
+              <div class="control-keys-list" aria-label="Driving and Throwing Controls">
+                <div class="control-key-row">
+                  <div class="control-kbd-pair">
+                    <kbd class="welcome-key">W</kbd>
+                    <kbd class="welcome-key">S</kbd>
+                  </div>
+                  <span>DRIVE / REVERSE</span>
+                </div>
+                <div class="control-key-row">
+                  <div class="control-kbd-pair">
+                    <kbd class="welcome-key">A</kbd>
+                    <kbd class="welcome-key">D</kbd>
+                  </div>
+                  <span>STEER</span>
+                </div>
+                <div class="control-key-row">
+                  <div class="control-kbd-pair">
+                    <kbd class="welcome-key">Q</kbd>
+                    <kbd class="welcome-key">E</kbd>
+                  </div>
+                  <span>THROW L / R (CLICK / TAP)</span>
+                </div>
+                <div class="control-key-row">
+                  <div class="control-kbd-pair">
+                    <kbd class="welcome-key">SHF</kbd>
+                    <kbd class="welcome-key">X</kbd>
+                  </div>
+                  <span>NOS BOOST / DONUT</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Game Views 1-4 + Toggleable Floating GPS -->
+            <div class="welcome-control-block">
+              <div class="welcome-control-label">GAME VIEWS &amp; GPS</div>
+              <div class="cam-keys-list">
+                <div class="cam-key-row cam-pill active" data-cam="1"><kbd class="welcome-key welcome-key-cyan">1</kbd><span>CHASE VIEW</span></div>
+                <div class="cam-key-row cam-pill" data-cam="2"><kbd class="welcome-key welcome-key-cyan">2</kbd><span>HOOD VIEW</span></div>
+                <div class="cam-key-row cam-pill" data-cam="3"><kbd class="welcome-key welcome-key-cyan">3</kbd><span>BLOCK ORBIT</span></div>
+                <div class="cam-key-row cam-pill" data-cam="4"><kbd class="welcome-key welcome-key-cyan">4</kbd><span>DRONE VIEW</span></div>
+              </div>
+              <button
+                id="btn-toggle-gps"
+                class="gps-toggle-row is-enabled"
+                type="button"
+                aria-pressed="true"
+                title="Toggle Floating Green GPS Arrow (G)"
+              >
+                <kbd class="welcome-key welcome-key-green">G</kbd>
+                <span>GPS ARROW</span>
+                <span id="gps-toggle-state" class="gps-toggle-pill">ON</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="welcome-footer-row">
+            <button id="btn-welcome-start" class="welcome-start-btn" type="button">
+              <span id="welcome-start-text" class="welcome-start-text">START DELIVERY SHIFT</span>
+              <kbd id="welcome-enter-kbd" class="welcome-enter-kbd">ENTER ↵</kbd>
+            </button>
+            <button id="btn-open-leaderboard" class="welcome-start-btn finish-autopilot-btn welcome-lb-btn" type="button">
+              <span class="welcome-start-text">TOP 20 SCORES</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- End of Level Summary + Campaign Upgrade Garage Overlay -->
+      <div id="hud-finish-overlay" class="welcome-dialog-overlay hud-finish-overlay hidden" role="dialog" aria-labelledby="hud-finish-title">
+        <div class="welcome-dialog-card finish-dialog-card">
+          <div id="hud-finish-eyebrow" class="welcome-eyebrow">LEVEL 1 COMPLETE</div>
+          <h2 id="hud-finish-title" class="hud-finish-title">SHIFT COMPLETE</h2>
+          <div class="finish-score-banner">
+            <div id="hud-finish-time" class="hud-finish-time">00000</div>
+            <div id="hud-finish-rank-badge" class="finish-rank-badge hidden">ONLINE RANK #1</div>
+          </div>
+          <div id="hud-finish-sub" class="hud-finish-sub">SERVED 0/8 · VANDALISM 0</div>
+
+          <!-- End-of-Level Upgrade Garage Menu (Visible on Level Clear) -->
+          <section id="upgrade-shop-section" class="upgrade-shop-section">
+            <div class="upgrade-shop-header">
+              <div class="upgrade-shop-title">TRUCK UPGRADE GARAGE</div>
+              <div class="upgrade-shop-bank">
+                UPGRADE PTS: <span id="upgrade-bank-val" class="upgrade-bank-num">0</span>
+              </div>
+              <button id="btn-repair-truck" class="upgrade-repair-btn" type="button">
+                +5 HP PATCH (200 PTS)
+              </button>
+            </div>
+
+            <!-- Truck Paint Shop Colors -->
+            <div class="upgrade-colors-bar">
+              <span class="upgrade-colors-label">PAINT SHOP:</span>
+              <div id="upgrade-color-list" class="upgrade-color-list"></div>
+            </div>
+
+            <!-- Scrollable Grid of All 10 Upgrades (Chassis, Speed, NOS, Donut + 5 Bonus w/ 2 High-Level) -->
+            <div id="upgrade-cards-grid" class="upgrade-cards-grid"></div>
+          </section>
+
+          <div class="finish-actions-row">
+            <button id="btn-finish-next-day" class="welcome-start-btn finish-action-btn" type="button">
+              <span id="btn-finish-primary-text" class="welcome-start-text">NEXT LEVEL</span>
+              <kbd class="welcome-enter-kbd">ENTER ↵</kbd>
+            </button>
+            <button id="btn-finish-leaderboard" class="welcome-start-btn finish-action-btn finish-lb-btn" type="button">
+              <span class="welcome-start-text">TOP 20</span>
+            </button>
+            <button id="btn-finish-restart" class="welcome-start-btn finish-action-btn finish-autopilot-btn" type="button">
+              <span class="welcome-start-text">NEW CAMPAIGN</span>
+              <kbd class="welcome-enter-kbd">R</kbd>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top 20 Online Leaderboard Modal -->
+      <div id="leaderboard-overlay" class="welcome-dialog-overlay leaderboard-overlay hidden" role="dialog" aria-labelledby="leaderboard-title">
+        <div class="welcome-dialog-card leaderboard-card">
+          <div class="welcome-eyebrow">GLOBAL SYNDICATE TRACKER</div>
+          <h2 id="leaderboard-title" class="hud-finish-title leaderboard-title">TOP 20 DEALERS</h2>
+          <div id="leaderboard-source-badge" class="leaderboard-source-badge">SYNCING ONLINE LEADERBOARD...</div>
+          <div id="leaderboard-rows" class="leaderboard-rows"></div>
+          <div class="finish-actions-row">
+            <button id="btn-close-leaderboard" class="welcome-start-btn finish-action-btn" type="button">
+              <span class="welcome-start-text">CLOSE</span>
+              <kbd class="welcome-enter-kbd">ESC</kbd>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Row: Joog Map (Bottom-Left) | Angled Segmented Speedometer HUD (Bottom-Right) -->
+      <footer class="hud-bottom-bar">
+        <div class="hud-minimap-widget" title="Joog Map — Live Neighborhood GPS">
+          <div class="joog-map-label">JOOG MAP</div>
+          <canvas id="minimap-canvas" width="440" height="440"></canvas>
+        </div>
+
+        <div class="hud-speedo-gauge">
+          <svg id="speedo-gauge-svg" viewBox="0 0 284 134" class="speedo-svg">
+            <defs>
+              <linearGradient id="speedoFrameStrokeGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="rgba(255, 255, 255, 0.35)" />
+                <stop offset="45%" stop-color="rgba(160, 240, 255, 0.55)" />
+                <stop offset="100%" stop-color="rgba(0, 232, 255, 0.92)" />
+              </linearGradient>
+              <filter id="speedoCyanGlow" x="-25%" y="-25%" width="150%" height="150%">
+                <feGaussianBlur stdDeviation="2.4" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+              </filter>
+            </defs>
+
+            <polygon
+              id="speedo-bar-casing"
+              points="15,108 62,34 268,6 276,22 73,50 28,118"
+              class="speedo-bar-casing"
+              stroke="url(#speedoFrameStrokeGrad)"
+            />
+            <g id="speedo-ticks-group"></g>
+          </svg>
+
+          <div class="speedo-readout-group">
+            <div id="hud-speedo-unit" class="speedo-unit-label">KM/H</div>
+            <div id="hud-scale-speed" class="speedo-digits">0</div>
+          </div>
+        </div>
+      </footer>
+
+      <!-- Mobile Bottom Touch Controls Row -->
+      <div
+        id="mobile-touch-controls"
+        class="mobile-touch-controls hidden"
+        role="region"
+        aria-label="Mobile Driving and Delivery Controls"
+      >
+        <div class="mobile-ctrl-cluster mobile-steer-cluster" role="group" aria-label="Steering and Throw Left">
+          <button id="btn-touch-left" class="mobile-ctrl-btn mobile-ctrl-steer" type="button" data-control="left" aria-label="Steer Left (A)">
+            <span class="mobile-ctrl-inner">
+              <span class="mobile-ctrl-label">LEFT</span>
+            </span>
+          </button>
+          <button id="btn-touch-right" class="mobile-ctrl-btn mobile-ctrl-steer" type="button" data-control="right" aria-label="Steer Right (D)">
+            <span class="mobile-ctrl-inner">
+              <span class="mobile-ctrl-label">RIGHT</span>
+            </span>
+          </button>
+          <button id="btn-touch-throw-l" class="mobile-ctrl-btn mobile-ctrl-throw" type="button" data-throw="left" aria-label="Throw Pudding Left (Q)">
+            <span class="mobile-ctrl-inner">
+              <span class="mobile-ctrl-label">BAG L</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="mobile-ctrl-cluster mobile-pedal-cluster" role="group" aria-label="Pedals and Throw Right">
+          <button id="btn-touch-throw-r" class="mobile-ctrl-btn mobile-ctrl-throw" type="button" data-throw="right" aria-label="Throw Pudding Right (E)">
+            <span class="mobile-ctrl-inner">
+              <span class="mobile-ctrl-label">BAG R</span>
+            </span>
+          </button>
+          <button id="btn-touch-accel" class="mobile-ctrl-btn mobile-ctrl-accel" type="button" data-control="forward" aria-label="Accelerate (W)">
+            <span class="mobile-ctrl-inner">
+              <span class="mobile-ctrl-label">GAS</span>
+            </span>
+          </button>
+          <button id="btn-touch-brake" class="mobile-ctrl-btn mobile-ctrl-brake" type="button" data-control="backward" aria-label="Reverse / Brake (S)">
+            <span class="mobile-ctrl-inner">
+              <span class="mobile-ctrl-label">REV / BRK</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
