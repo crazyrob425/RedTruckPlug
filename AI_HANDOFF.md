@@ -37,7 +37,7 @@ The immediate roadmap task is Milestone 0 in `IMPLEMENTATION_PLAN.md`: deeply ve
 4. If the task is investigation only, update the research notes with sources, date, limitations, and whether each conclusion is confirmed or proposed.
 5. If implementation is explicitly requested, make a small vertical slice with the narrowest necessary changes. Reuse a suitable upstream component where possible; keep rendering/provider code separate from gameplay and campaign state. Use a game-owned navigation/collision layer.
 6. Verify the exact behavior changed. Run targeted checks; note existing build/typecheck limitations separately from regressions caused by new code.
-7. Update `IMPLEMENTATION_PLAN.md` only when milestone status changes, and update this handoff when meaningful work is completed or decisions change. Keep all docs factual and concise enough for another model to follow.
+7. Update `IMPLEMENTATION_PLAN.md` when milestone status, priorities, or assumptions change, and update this handoff when meaningful work is completed or decisions change. Keep all docs factual and concise enough for another model to follow.
 
 ## Research links
 
