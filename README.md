@@ -10,21 +10,24 @@ A browser-based 3D delivery-driving game prototype. The current game combines ne
 - **Visuals:** `src/scene/` builds the neighborhood, vehicle, and supporting scene elements.
 - **Audio:** `src/audio/WebAudioSynth.js` provides game audio.
 - **Leaderboard:** `src/network/LeaderboardClient.js` uses a local browser fallback and `/api/leaderboard`; the Vite middleware stores its local board in a JSON file.
+- **Seattle preview:** `/seattle-preview.html` renders a small Queen Anne / Kerry Park area from bundled Seattle GIS data with the existing Three.js dependency. It is a visual prototype, not yet part of gameplay; building heights are estimates and terrain is flat.
 - **Build:** Vite, Three.js, Rapier3D, and React 19 are dependencies. React is not currently used by the active game entry point; `src/App.tsx` returns `null`.
 
-The project does **not** yet contain real-world Seattle map rendering, neighborhood unlocks, online multiplayer, a production leaderboard service, or platform packaging for Android/PC.
+The game scene does **not** yet use real Seattle geometry, neighborhood unlocks, online multiplayer, a production leaderboard service, or Android/PC packaging. The Seattle preview loads local files only and makes no live map or paid API calls.
 
 ## Run locally
 
 Install dependencies with `npm install`, then run `npm run dev`. The dev server is configured for port 3000.
 
-`npm run build` makes a production build and the Vite build plugin downloads four GLB models from Google's hosted starter-app assets. A network connection is therefore currently required for a clean production build. There is no `test` script at present.
+Open `http://localhost:3000/seattle-preview.html` to inspect the bundled Seattle data prototype.
+
+`npm run build` makes a production build and the Vite build plugin downloads four GLB models from Google's hosted starter-app assets. A network connection is therefore currently required for a clean production build, although this does not use a paid API or billing key. There is no `test` script at present.
 
 `npm run lint` runs `tsc --noEmit`. The current TypeScript configuration reports errors for the unused React entry (`src/main.tsx`); this is known tooling debt, not evidence that the game runtime has been typechecked.
 
 ## Product direction under consideration
 
-Explore a browser-first, Seattle-based open-world campaign: contiguous neighborhood districts unlock as the player completes delivery and race objectives. A real-world 3D map may provide visual context, while game-owned road/collision data and assets provide reliable gameplay. Co-op/PvP multiplayer and Android/PC distribution are longer-term goals, not implemented features.
+Explore a browser-first, Seattle-based open-world campaign: contiguous neighborhood districts unlock as the player completes delivery and race objectives. The hard project constraint is $0: prefer bundled, reusable public data and existing open-source dependencies; do not add paid APIs, metered services, subscriptions, or required billing keys. A real-world 3D map may provide visual context, while game-owned road/collision data and assets provide reliable gameplay. Co-op/PvP multiplayer and Android/PC distribution are longer-term goals, not implemented features; reliable online hosting at scale may not remain free.
 
 ## Reuse strategy
 

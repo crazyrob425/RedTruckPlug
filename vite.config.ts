@@ -167,6 +167,14 @@ function onlineLeaderboardPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [fetchGstaticModelsOnBuild(), onlineLeaderboardPlugin()],
+  build: {
+    rollupOptions: {
+      input: {
+        main: path.resolve(process.cwd(), 'index.html'),
+        seattlePreview: path.resolve(process.cwd(), 'seattle-preview.html'),
+      },
+    },
+  },
   server: {
     port: 3000,
     host: '0.0.0.0',

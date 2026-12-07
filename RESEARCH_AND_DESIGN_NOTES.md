@@ -20,8 +20,17 @@
 - Long-term platforms: browser, Android, and PC.
 - Long-term modes: online co-op and PvP.
 - Preserve AI credits by avoiding redundant research, unnecessary delegation, and broad tool calls while retaining necessary implementation and verification quality.
+- The project must be developed and run at **$0**. Do not introduce paid APIs, metered services, subscriptions, or required billing keys. Prefer bundled public data and open-source dependencies, and disclose when a free approach cannot match paid photorealistic data.
 - GitHub-first reuse is a priority: for each new capability, search for high-adoption, trusted open-source projects before spending effort designing a custom implementation. Reuse/adapt as much existing code and functionality as responsibly fits.
 - An initial pool of 50 GitHub candidates has been collected in `REPO_SHORTLIST.md`; repository stars, license metadata/text, recent push, and archive status were screened. The list is not a full security, code, or compatibility audit, and no new candidate is selected yet.
+
+## Zero-cost Seattle data prototype — 2026-12-07
+
+- Added `/seattle-preview.html`, a standalone Three.js visualization using the existing project dependency and two bundled GeoJSON snapshots under `public/data/`. It makes no runtime map-service requests and needs no API key.
+- The snapshot is a bounded Queen Anne / Kerry Park area: 230 building outlines and 46 Seattle street features. The building layer is the City of Seattle's **Building Outlines 2023**, described as hand-drawn from King County 2023 orthophoto imagery by Eagleview Corp.; its layer metadata names Enterprise GIS Data Team as copyright text. The street layer is **Seattle Streets**, maintained by SDOT; its layer metadata names Seattle Department of Transportation divisions.
+- The Seattle GeoData portal states its data are free to use and share subject to its Terms of Use. The general terms say no specific attribution is required unless indicated, prohibit commercial use of datasets that are a list of individuals, and reserve the City's right to discontinue datasets. These geometry layers are not lists of individuals; the prototype nevertheless provides source attribution. Recheck the layer terms before distributing the snapshot.
+- Source links: [Seattle GeoData terms](https://data-seattlecitygis.opendata.arcgis.com/pages/terms-of-use), [Building Outlines 2023](https://data-seattlecitygis.opendata.arcgis.com/datasets/building-outlines-2023/explore), and [Seattle Streets](https://data-seattlecitygis.opendata.arcgis.com/datasets/seattle-streets/explore). Source data are filtered to a small area and the bundled properties are minimized; data remain subject to the source terms, not the code license.
+- This is an offline **visual prototype**, not a playable world. The building dataset has no heights or facade imagery, so the preview estimates building massing from footprint area and uses flat terrain. It does not approach photogrammetric realism. It is a no-cost baseline for accurate local street/building layout, not a provider choice for a photoreal tile service.
 
 ## Proposed design (not implemented)
 
@@ -48,8 +57,9 @@ Keep districts bounded and contiguous. Completion objectives should unlock the n
 
 ### Candidate technology boundary
 
-- Current rendering: Three.js.
-- A Cesium-based or other 3D Tiles renderer may supply the real-world scene. Treat it as a candidate integration, not a selected dependency.
+- Current gameplay rendering: Three.js. The standalone preview reuses Three.js and its bundled OrbitControls addon.
+- Verified candidate: `NASA-AMMOS/3DTilesRendererJS` publishes `3d-tiles-renderer` v0.5.4 under Apache-2.0 and requires Three.js >=0.167; the project's Three.js 0.183.2 meets that peer requirement. The renderer does not supply map data. No Seattle 3D Tiles dataset with verified $0 use/redistribution terms has been selected, so this dependency is held and not installed.
+- Paid or metered imagery providers and any service requiring a billing key are excluded under the current $0 constraint. If a truly free and reusable higher-detail dataset is not found, continue with bundled city geometry and clearly describe the fidelity tradeoff.
 - Keep map-provider code behind a narrow adapter so progression, missions, physics, and UI do not depend on a vendor-specific API.
 - Multiplayer, if pursued, should use an authoritative server for progression and competitive outcomes; the client may predict movement for responsiveness.
 - Search existing, mature projects and libraries before designing replacement systems. Prefer reuse of complete, well-bounded capabilities (including tooling and platform support) when evidence supports the fit.

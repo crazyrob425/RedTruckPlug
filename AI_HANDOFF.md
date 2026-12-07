@@ -4,6 +4,8 @@ This is a continuation brief for a future AI contributor, including a model runn
 
 ## User's direction
 
+The project has a hard **$0 cost constraint**: do not add paid or metered APIs, subscriptions, required billing keys, or runtime services that can create charges. Prefer static, bundled public data and existing open-source code. Do not promise photogrammetric realism or reliable hosted multiplayer at $0 if available sources cannot support it.
+
 The user wants to explore evolving Red Truck Dealer into a real-world Seattle open-world driving/delivery game, inspired by Paperboy, kart racing, and the feel of GTA 2. Districts and city landmark areas should unlock as the campaign progresses. Long-term goals include online co-op/PvP and browser, Android, and PC support. The user asked how realistic the graphics can become and is interested in real map/neighborhood rendering.
 
 The user explicitly asked to conserve AI credits because they cannot purchase more. Avoid unnecessary delegation, repeated research, broad scans, and redundant tool calls, but do not skip necessary reasoning, implementation, or verification.
@@ -19,15 +21,20 @@ The user explicitly wants GitHub-first development: before spending effort desig
 - Researched map imagery at a high level. Google Photorealistic 3D Tiles can be rendered by compatible renderers such as CesiumJS; Google requires attribution and its policies restrict caching/exporting map data. Coverage, cost, terms for the intended product, and device performance remain unverified.
 - Recommended a hybrid approach: map tiles for visual context, game-owned road/navigation/collision data and gameplay objects, one bounded Seattle district first, then progression and multiplayer later.
 - Proposed, but did not implement, district order: Queen Anne / Seattle Center; Belltown / Pike Place / Waterfront; Capitol Hill; Fremont / Wallingford; Ballard; Pioneer Square / SODO.
-- Added `README.md`, `IMPLEMENTATION_PLAN.md`, and `RESEARCH_AND_DESIGN_NOTES.md`. These are documentation only. No game feature, map provider, multiplayer system, or platform packaging was implemented.
+- Added and maintain `README.md`, `IMPLEMENTATION_PLAN.md`, `RESEARCH_AND_DESIGN_NOTES.md`, and this handoff. The first map slice described below is a visual prototype only; gameplay integration, district progression, a map provider, multiplayer, and platform packaging remain unimplemented.
 - Queried GitHub metadata and created `REPO_SHORTLIST.md` with 50 categorized candidates, star counts, license evidence, last-push dates, fit/caveats, and suggested combinations. This is an initial screen, not a full code/security/platform audit; no candidate has been adopted.
 - Linked the docs and the current roadmap. Review current `git status` before making any changes; don't assume this branch or worktree is the same in a later session.
+- Built a standalone `/seattle-preview.html` route and bundled a small local Seattle GIS snapshot (`public/data/seattle-queen-anne-buildings.geojson`, `public/data/seattle-queen-anne-streets.geojson`). The preview uses the existing Three.js dependency, has no live map API calls, and labels building height estimates/flat terrain. It is a visual prototype, not integrated into gameplay.
+- The local data is from Seattle GeoData's Building Outlines 2023 and Seattle Streets layers; source links and attribution are shown in the preview and documented in `public/data/ATTRIBUTION.txt`. The City portal says data are free to use/share subject to terms; recheck dataset-specific terms before release.
+- Verified `3d-tiles-renderer` v0.5.4 is Apache-2.0 and compatible with the project's Three.js peer version, but it does not supply map data; no renderer dependency was added because a $0 Seattle tileset with verified rights was not found.
 
 ## What remains
 
-The user has not selected a map provider, approved a map API/billing arrangement, confirmed the exact “God's Eye” upstream repository/license, or decided whether the finished game should remain miniature/diorama scale or become full-size. Do not silently decide these as settled product requirements.
+The user has not confirmed the exact “God's Eye” upstream repository/license or decided whether the finished game should remain miniature/diorama scale or become full-size. The user has ruled out spending money: do not add paid or metered providers or required API keys. The current City GIS snapshot is free under the portal's general terms, but verify dataset-specific terms before release.
 
-The immediate roadmap task is Milestone 0 in `IMPLEMENTATION_PLAN.md`: deeply vet the highest-fit entries in `REPO_SHORTLIST.md` before custom design (especially 3DTilesRendererJS vs. Cesium and Colyseus vs. Nakama), then verify Seattle provider coverage/terms/cost and test visual quality/performance for a small Queen Anne / Seattle Center slice. The previous recommendation is not proof that the selected district has adequate coverage or that provider terms permit the intended distribution.
+As of 2026-12-07, PR #1 is open. The user directed the agent to leave its review state alone and continue game work; do not merge it without an explicit request.
+
+The immediate task is to verify the bundled City data terms, then inspect the local Queen Anne / Kerry Park preview for geometry quality and performance. Next, find free, reusable elevation/building-height data if available and connect the area to one playable route with game-owned roads/collisions. Keep the existing stylized game as fallback. No live map provider or paid service has been selected.
 
 ## Instructions for continuing work
 
