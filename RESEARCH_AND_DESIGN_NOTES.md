@@ -1,0 +1,73 @@
+# Research and Design Notes
+
+**Purpose:** Preserve the current direction and evidence for future contributors, including another AI model or a local model. Separate confirmed repository facts from proposals; verify external provider terms before implementation or release.
+
+## Current repository facts
+
+- The active entry point is `index.html` → `src/main.js`.
+- The existing scene is a stylized, small-scale neighborhood built with Three.js. The truck visual is a miniature model; the game currently has a synthetic neighborhood rather than real Seattle streets.
+- Rapier3D is used by `TruckPhysicsController.js`; campaign/delivery mechanics are in `PaperboySystem.js`.
+- Vite supplies the dev/build workflow and a local JSON-file leaderboard middleware. This is not a hosted, multi-user persistence service.
+- `src/App.tsx` returns `null`, and `src/main.tsx` is not loaded by `index.html`. The existing TypeScript check reports JSX/import configuration errors for this unused entry.
+- `npm run build` succeeded during the initial review, with a large-bundle warning and a generated JavaScript chunk around 3 MB before gzip. The Vite build plugin fetches GLB assets from an external host.
+- There is no test suite or test script in the package manifest.
+
+## User's product direction
+
+- First real-world campaign setting: Seattle.
+- Levels progressively unlock different neighborhoods and landmark areas.
+- Intended inspiration: Paperboy delivery gameplay, kart racing, and a GTA 2-like top-down/open-city feel. These are references for gameplay mood, not a request to copy protected assets or branding.
+- Long-term platforms: browser, Android, and PC.
+- Long-term modes: online co-op and PvP.
+- Preserve AI credits by avoiding redundant research, unnecessary delegation, and broad tool calls while retaining necessary implementation and verification quality.
+
+## Proposed design (not implemented)
+
+### Seattle district progression
+
+Possible campaign order, subject to route design and map-provider coverage:
+
+1. Queen Anne / Seattle Center — introductory residential routes; Space Needle as a skyline/navigation landmark.
+2. Belltown / Pike Place / Waterfront — denser streets and market/waterfront routes.
+3. Capitol Hill — tighter urban blocks and park-side routes.
+4. Fremont / Wallingford — canal crossings and neighborhood routes.
+5. Ballard — residential and maritime-area routes near the Locks.
+6. Pioneer Square / SODO — stadium/warehouse routes for advanced races and deliveries.
+
+Keep districts bounded and contiguous. Completion objectives should unlock the next district, while prior districts remain available for replay/free roam. Landmarks should influence route choices and missions, not serve only as scenery.
+
+### Realism approach
+
+- Consider real-world 3D tiles as a visual backdrop, not a complete game world.
+- Add game-owned roads/navigation, collision proxies, mission objects, vehicles, traffic, and other interactive assets.
+- Photogrammetry can look convincing at typical map-view distances, but may be distorted, stale, or unsuitable for close ground-level inspection. It does not provide dependable gameplay collisions or interactive building interiors.
+- Keep a stylized fallback and tune detail/streaming for Android.
+- A miniature truck and a real-world map may create a scale mismatch. Decide explicitly whether the final game remains diorama-sized or moves to life-size vehicle scale; test camera, road widths, vehicle handling, and tile detail before choosing.
+
+### Candidate technology boundary
+
+- Current rendering: Three.js.
+- A Cesium-based or other 3D Tiles renderer may supply the real-world scene. Treat it as a candidate integration, not a selected dependency.
+- Keep map-provider code behind a narrow adapter so progression, missions, physics, and UI do not depend on a vendor-specific API.
+- Multiplayer, if pursued, should use an authoritative server for progression and competitive outcomes; the client may predict movement for responsiveness.
+
+## Research references and caveats
+
+- [God's Eye View repository](https://github.com/bilawalsidhu/gods-eye-view): candidate reference for a browser-based real-world globe client. Confirm the intended upstream repository, license, architecture, and reuse permissions before adopting code. It should not be assumed to be a game engine.
+- [Google Photorealistic 3D Tiles documentation](https://developers.google.com/maps/documentation/tile/3d-tiles): Google documents access to Photorealistic 3D Tiles through compatible renderers such as CesiumJS. Verify current Seattle coverage and terms for the intended application.
+- [Google Map Tiles API policies](https://developers.google.com/maps/documentation/tile/policies): attribution requirements and restrictions on caching/exporting Google Maps content affect architecture. Review current terms with the intended commercial/distribution model before shipping.
+
+These references do not establish Seattle neighborhood coverage, current costs, performance on target devices, or permission for every planned use. Those are open research items, not settled decisions.
+
+## Open decisions
+
+- Which exact God's Eye repository/upstream does the user mean, and is it licensed/structured for integration or only useful as a technical reference?
+- Which map provider and usage model meet Seattle coverage, attribution, budget, commercial rights, and Android needs?
+- Is the desired final scale miniature-diorama or full-size vehicle/world?
+- What should count as district completion and unlock progression?
+- What initial online player count and co-op/PvP modes are worth targeting?
+- Which Android and PC devices are the minimum support targets?
+
+## How to update these notes
+
+Record each significant decision with its date, evidence/source, tradeoffs, and whether it is final or still a proposal. Preserve uncertainty instead of turning an assumption into a fact.
