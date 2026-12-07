@@ -23,7 +23,8 @@ Evolve Red Truck Dealer into a browser-first, real-world Seattle delivery-drivin
 ### 0. Verify the map and product constraints
 
 - [ ] Confirm which exact “God's Eye” repository/upstream is intended and whether its license and architecture suit this use.
-- [ ] Inventory established GitHub projects/libraries for map rendering, geospatial data, multiplayer, persistence, packaging, and optimization; shortlist only candidates that pass license, maintenance, security, and platform checks.
+- [ ] Triage the initial 50 candidates in `REPO_SHORTLIST.md`; deeply verify the best-fit projects for mapping, multiplayer, assets, AI, packaging, and testing before choosing any.
+- [ ] Record license, attribution, maintenance, security, dependency, platform, integration, and operating-cost evidence for each selected candidate; reject or hold anything that fails a gate.
 - [ ] Compare candidate map providers for Seattle coverage, permitted commercial/game use, attribution, pricing, quotas, and mobile support.
 - [ ] Inspect a small Queen Anne / Seattle Center area from the intended driving camera on desktop and a representative Android device.
 - [ ] Decide whether the map renderer can coexist with the current Three.js scene at acceptable performance.
@@ -64,7 +65,7 @@ Evolve Red Truck Dealer into a browser-first, real-world Seattle delivery-drivin
 
 ## Immediate next action
 
-Complete Milestone 0 with a small visual/performance comparison for Queen Anne / Seattle Center. Do not start a city-wide map import or commit to a provider based only on screenshots or marketing claims.
+First complete the candidate due-diligence gate in `REPO_SHORTLIST.md`, then do a small visual/performance comparison for Queen Anne / Seattle Center using only a compatible, terms-cleared candidate. Do not start a city-wide map import or commit to a provider based only on screenshots or marketing claims.
 
 ## Handoff rules
 

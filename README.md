@@ -30,4 +30,4 @@ Explore a browser-first, Seattle-based open-world campaign: contiguous neighborh
 
 Start each new capability by finding high-adoption, trusted open-source GitHub projects that may already solve it; assess and reuse a suitable project before spending effort designing a replacement. Stars and ratings help discover candidates, but are not proof of trust: check maintenance, security, tests, license, platform fit, and cost. Preserve notices and isolate integrations so they can be replaced if needed.
 
-See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for proposed milestones, [RESEARCH_AND_DESIGN_NOTES.md](RESEARCH_AND_DESIGN_NOTES.md) for assumptions, constraints, and research links, and [AI_HANDOFF.md](AI_HANDOFF.md) for a self-contained continuation brief for future AI contributors.
+See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for proposed milestones, [RESEARCH_AND_DESIGN_NOTES.md](RESEARCH_AND_DESIGN_NOTES.md) for assumptions and design decisions, [REPO_SHORTLIST.md](REPO_SHORTLIST.md) for 50 initial GitHub reuse candidates, and [AI_HANDOFF.md](AI_HANDOFF.md) for a self-contained continuation brief for future AI contributors.

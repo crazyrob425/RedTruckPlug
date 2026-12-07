@@ -21,6 +21,7 @@
 - Long-term modes: online co-op and PvP.
 - Preserve AI credits by avoiding redundant research, unnecessary delegation, and broad tool calls while retaining necessary implementation and verification quality.
 - GitHub-first reuse is a priority: for each new capability, search for high-adoption, trusted open-source projects before spending effort designing a custom implementation. Reuse/adapt as much existing code and functionality as responsibly fits.
+- An initial pool of 50 GitHub candidates has been collected in `REPO_SHORTLIST.md`; repository stars, license metadata/text, recent push, and archive status were screened. The list is not a full security, code, or compatibility audit, and no new candidate is selected yet.
 
 ## Proposed design (not implemented)
 
@@ -61,7 +62,9 @@ Keep districts bounded and contiguous. Completion objectives should unlock the n
 - [Google Photorealistic 3D Tiles documentation](https://developers.google.com/maps/documentation/tile/3d-tiles): Google documents access to Photorealistic 3D Tiles through compatible renderers such as CesiumJS. Verify current Seattle coverage and terms for the intended application.
 - [Google Map Tiles API policies](https://developers.google.com/maps/documentation/tile/policies): attribution requirements and restrictions on caching/exporting Google Maps content affect architecture. Review current terms with the intended commercial/distribution model before shipping.
 
-These references do not establish Seattle neighborhood coverage, current costs, performance on target devices, or permission for every planned use. The project shortlist is not yet researched; do not treat any candidate as selected. These are open research items, not settled decisions.
+These references do not establish Seattle neighborhood coverage, current costs, performance on target devices, or permission for every planned use. The candidate shortlist is only an initial metadata screen, not a full audit; do not treat any candidate as selected. These are open research items, not settled decisions.
+
+The initial GitHub candidate pool and its screening limitations are documented in [REPO_SHORTLIST.md](REPO_SHORTLIST.md). It supports discovery, not blind copying or an automatic dependency choice.
 
 ## Reuse and upstream review checklist
 
