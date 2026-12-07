@@ -14,16 +14,20 @@ Evolve Red Truck Dealer into a browser-first, real-world Seattle delivery-drivin
 - Use simplified, game-owned collision and navigation data; don't assume captured map meshes are usable physics geometry.
 - Design performance tiers for Android early, without making mobile the constraint on the desktop visual target.
 - Avoid introducing a production multiplayer backend until the single-player district slice is compelling.
+- Before building a capability from scratch, search for mature libraries and repositories that already solve it; reuse/adapt as much as responsibly fits.
+- Accept a dependency or upstream module only after checking license compatibility, maintenance/release health, security posture, test quality, platform support, integration cost, performance, and ongoing service costs. Popularity alone is not proof of quality.
+- Prefer a maintained dependency or isolated adapter over copying large code blocks. If code is vendored, preserve its license/notices and record the upstream URL, version/commit, and local changes.
 
 ## Milestones
 
 ### 0. Verify the map and product constraints
 
 - [ ] Confirm which exact “God's Eye” repository/upstream is intended and whether its license and architecture suit this use.
+- [ ] Inventory established GitHub projects/libraries for map rendering, geospatial data, multiplayer, persistence, packaging, and optimization; shortlist only candidates that pass license, maintenance, security, and platform checks.
 - [ ] Compare candidate map providers for Seattle coverage, permitted commercial/game use, attribution, pricing, quotas, and mobile support.
 - [ ] Inspect a small Queen Anne / Seattle Center area from the intended driving camera on desktop and a representative Android device.
 - [ ] Decide whether the map renderer can coexist with the current Three.js scene at acceptable performance.
-- **Exit:** a documented provider choice or a clear reason to keep the current authored-world approach.
+- **Exit:** a documented provider choice or a clear reason to keep the current authored-world approach, plus a sourced shortlist of reusable components and any license/architecture blockers.
 
 ### 1. Seattle visual and driving vertical slice
 
@@ -45,7 +49,7 @@ Evolve Red Truck Dealer into a browser-first, real-world Seattle delivery-drivin
 ### 3. Multiplayer prototype
 
 - [ ] Decide co-op/PvP modes, initial session size, persistence scope, and moderation requirements.
-- [ ] Prototype a small authoritative server for identity/session state and validation of scores, deliveries, damage, and rewards.
+- [ ] Evaluate battle-tested multiplayer frameworks/services before implementing custom session, replication, or persistence infrastructure; prototype a small authoritative server only if existing options do not fit.
 - [ ] Add client prediction/interpolation for driving, then test latency and reconnect behavior.
 - [ ] Implement one co-op delivery objective and one PvP race/delivery mode before adding persistent-world features.
 - **Exit:** a small, measurable playtest shows fair and stable multiplayer at the chosen session size.

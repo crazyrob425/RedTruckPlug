@@ -8,6 +8,8 @@ The user wants to explore evolving Red Truck Dealer into a real-world Seattle op
 
 The user explicitly asked to conserve AI credits because they cannot purchase more. Avoid unnecessary delegation, repeated research, broad scans, and redundant tool calls, but do not skip necessary reasoning, implementation, or verification.
 
+The user also explicitly wants to avoid reinventing the wheel: lean heavily on battle-tested GitHub repositories and reuse/adapt as much proven code and functionality as is practical to make the game reliable, optimize it, and grow it. Before implementing a major capability, search for existing solutions and assess their fit. This does **not** mean importing code blindly: verify license/attribution, maintenance, security, tests, platform compatibility, performance, and ongoing costs; record upstream versions and preserve notices.
+
 ## What this AI completed
 
 - Explored the project structure, active entry point, dependencies, major modules, build setup, and leaderboard approach.
@@ -30,10 +32,11 @@ The immediate roadmap task is Milestone 0 in `IMPLEMENTATION_PLAN.md`: verify pr
 
 1. Inspect `git status` and read the three project docs before editing. Preserve user changes and don't overwrite unrelated dirty files.
 2. Keep the scope to the current milestone. Do not begin city-wide map integration, multiplayer infrastructure, or platform packaging before the map/scale/provider proof of concept is validated.
-3. If the task is investigation only, update the research notes with sources, date, limitations, and whether each conclusion is confirmed or proposed.
-4. If implementation is explicitly requested, make a small vertical slice with the narrowest necessary changes. Keep rendering/provider code separate from gameplay and campaign state. Use a game-owned navigation/collision layer.
-5. Verify the exact behavior changed. Run targeted checks; note existing build/typecheck limitations separately from regressions caused by new code.
-6. Update `IMPLEMENTATION_PLAN.md` only when milestone status changes, and update this handoff when meaningful work is completed or decisions change. Keep all docs factual and concise enough for another model to follow.
+3. Before proposing bespoke infrastructure or a rewrite, search for established repositories/libraries that already address the need. Evaluate upstream/license/security/maintenance and integration fit; record candidate URLs and exact versions. Don't treat stars alone as proof or merge incompatible features just to maximize reuse.
+4. If the task is investigation only, update the research notes with sources, date, limitations, and whether each conclusion is confirmed or proposed.
+5. If implementation is explicitly requested, make a small vertical slice with the narrowest necessary changes. Reuse a suitable upstream component where possible; keep rendering/provider code separate from gameplay and campaign state. Use a game-owned navigation/collision layer.
+6. Verify the exact behavior changed. Run targeted checks; note existing build/typecheck limitations separately from regressions caused by new code.
+7. Update `IMPLEMENTATION_PLAN.md` only when milestone status changes, and update this handoff when meaningful work is completed or decisions change. Keep all docs factual and concise enough for another model to follow.
 
 ## Research links
 

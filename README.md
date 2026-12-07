@@ -26,4 +26,8 @@ Install dependencies with `npm install`, then run `npm run dev`. The dev server 
 
 Explore a browser-first, Seattle-based open-world campaign: contiguous neighborhood districts unlock as the player completes delivery and race objectives. A real-world 3D map may provide visual context, while game-owned road/collision data and assets provide reliable gameplay. Co-op/PvP multiplayer and Android/PC distribution are longer-term goals, not implemented features.
 
+## Reuse strategy
+
+Prefer proven, actively maintained open-source projects and existing platform capabilities over rebuilding equivalent systems. Reuse substantial components when their license, security, architecture, performance, and platform support fit; preserve required notices and isolate integrations so they can be replaced if needed.
+
 See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for proposed milestones, [RESEARCH_AND_DESIGN_NOTES.md](RESEARCH_AND_DESIGN_NOTES.md) for assumptions, constraints, and research links, and [AI_HANDOFF.md](AI_HANDOFF.md) for a self-contained continuation brief for future AI contributors.

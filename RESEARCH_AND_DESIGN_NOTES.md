@@ -20,6 +20,7 @@
 - Long-term platforms: browser, Android, and PC.
 - Long-term modes: online co-op and PvP.
 - Preserve AI credits by avoiding redundant research, unnecessary delegation, and broad tool calls while retaining necessary implementation and verification quality.
+- Prefer proven, actively maintained GitHub projects and reuse/adapt as much existing code and functionality as fits, instead of reinventing equivalent systems.
 
 ## Proposed design (not implemented)
 
@@ -50,6 +51,9 @@ Keep districts bounded and contiguous. Completion objectives should unlock the n
 - A Cesium-based or other 3D Tiles renderer may supply the real-world scene. Treat it as a candidate integration, not a selected dependency.
 - Keep map-provider code behind a narrow adapter so progression, missions, physics, and UI do not depend on a vendor-specific API.
 - Multiplayer, if pursued, should use an authoritative server for progression and competitive outcomes; the client may predict movement for responsiveness.
+- Search existing, mature projects and libraries before designing replacement systems. Prefer reuse of complete, well-bounded capabilities (including tooling and platform support) when evidence supports the fit.
+- Evaluate each candidate for license and attribution obligations, recent maintenance/releases, security history, tests, supported platforms, active dependencies, integration complexity, performance, and recurring API/hosting costs. Stars and marketing claims are not enough.
+- Prefer consuming a supported package or integrating an upstream module over bulk-copying source. Keep a record of source URL, exact version/commit, license, required notices, and any local patches. Do not copy restricted map imagery/data or code with incompatible terms.
 
 ## Research references and caveats
 
@@ -57,7 +61,18 @@ Keep districts bounded and contiguous. Completion objectives should unlock the n
 - [Google Photorealistic 3D Tiles documentation](https://developers.google.com/maps/documentation/tile/3d-tiles): Google documents access to Photorealistic 3D Tiles through compatible renderers such as CesiumJS. Verify current Seattle coverage and terms for the intended application.
 - [Google Map Tiles API policies](https://developers.google.com/maps/documentation/tile/policies): attribution requirements and restrictions on caching/exporting Google Maps content affect architecture. Review current terms with the intended commercial/distribution model before shipping.
 
-These references do not establish Seattle neighborhood coverage, current costs, performance on target devices, or permission for every planned use. Those are open research items, not settled decisions.
+These references do not establish Seattle neighborhood coverage, current costs, performance on target devices, or permission for every planned use. The project shortlist is not yet researched; do not treat any candidate as selected. These are open research items, not settled decisions.
+
+## Reuse and upstream review checklist
+
+For each substantial feature area (world rendering, geospatial/collision data, multiplayer, accounts/persistence, platform packaging, performance tooling):
+
+1. Find existing GitHub repositories and maintained libraries that solve the same problem; check whether the current Three.js/Rapier/Vite stack can use them directly.
+2. Verify repository identity, license and notices, release/maintenance history, security posture, automated tests, dependencies, supported devices, and whether the project accepts the intended product use.
+3. Build a small compatibility proof before replacing current systems. Compare integration/upgrade burden, runtime performance, resource/service costs, and failure modes against the existing code.
+4. Record the decision, sources, exact upstream version/commit, and attribution requirements. Prefer upstream contributions or thin adapters over a long-lived private fork.
+
+Reuse is a strong preference, not permission to import code blindly. Do not trade away licensing compliance, security, reliability, or the user's budget to maximize the amount of copied code.
 
 ## Open decisions
 
