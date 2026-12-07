@@ -28,6 +28,6 @@ Explore a browser-first, Seattle-based open-world campaign: contiguous neighborh
 
 ## Reuse strategy
 
-Prefer proven, actively maintained open-source projects and existing platform capabilities over rebuilding equivalent systems. Reuse substantial components when their license, security, architecture, performance, and platform support fit; preserve required notices and isolate integrations so they can be replaced if needed.
+Start each new capability by finding high-adoption, trusted open-source GitHub projects that may already solve it; assess and reuse a suitable project before spending effort designing a replacement. Stars and ratings help discover candidates, but are not proof of trust: check maintenance, security, tests, license, platform fit, and cost. Preserve notices and isolate integrations so they can be replaced if needed.
 
 See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for proposed milestones, [RESEARCH_AND_DESIGN_NOTES.md](RESEARCH_AND_DESIGN_NOTES.md) for assumptions, constraints, and research links, and [AI_HANDOFF.md](AI_HANDOFF.md) for a self-contained continuation brief for future AI contributors.

@@ -14,9 +14,9 @@ Evolve Red Truck Dealer into a browser-first, real-world Seattle delivery-drivin
 - Use simplified, game-owned collision and navigation data; don't assume captured map meshes are usable physics geometry.
 - Design performance tiers for Android early, without making mobile the constraint on the desktop visual target.
 - Avoid introducing a production multiplayer backend until the single-player district slice is compelling.
-- Before building a capability from scratch, search for mature libraries and repositories that already solve it; reuse/adapt as much as responsibly fits.
-- Accept a dependency or upstream module only after checking license compatibility, maintenance/release health, security posture, test quality, platform support, integration cost, performance, and ongoing service costs. Popularity alone is not proof of quality.
-- Prefer a maintained dependency or isolated adapter over copying large code blocks. If code is vendored, preserve its license/notices and record the upstream URL, version/commit, and local changes.
+- Make GitHub project discovery the first step for every new capability, before spending effort on a bespoke design. Start with high-adoption, trusted open-source candidates and reuse/adapt a suitable existing solution before considering a replacement.
+- Use stars, ratings, forks, and adoption as discovery signals, not proof of trust. Accept a dependency or upstream module only after checking license compatibility, maintenance/release health, security posture, test quality, platform support, integration cost, performance, and ongoing service costs.
+- If no candidate fits, document which credible options were considered and why they failed before designing a new system. Prefer a maintained dependency or isolated adapter over copying large code blocks. If code is vendored, preserve its license/notices and record the upstream URL, version/commit, and local changes.
 
 ## Milestones
 

@@ -20,7 +20,7 @@
 - Long-term platforms: browser, Android, and PC.
 - Long-term modes: online co-op and PvP.
 - Preserve AI credits by avoiding redundant research, unnecessary delegation, and broad tool calls while retaining necessary implementation and verification quality.
-- Prefer proven, actively maintained GitHub projects and reuse/adapt as much existing code and functionality as fits, instead of reinventing equivalent systems.
+- GitHub-first reuse is a priority: for each new capability, search for high-adoption, trusted open-source projects before spending effort designing a custom implementation. Reuse/adapt as much existing code and functionality as responsibly fits.
 
 ## Proposed design (not implemented)
 
@@ -67,10 +67,11 @@ These references do not establish Seattle neighborhood coverage, current costs, 
 
 For each substantial feature area (world rendering, geospatial/collision data, multiplayer, accounts/persistence, platform packaging, performance tooling):
 
-1. Find existing GitHub repositories and maintained libraries that solve the same problem; check whether the current Three.js/Rapier/Vite stack can use them directly.
+1. Search for highly rated/high-adoption GitHub projects and maintained libraries that solve the same problem; use popularity to discover candidates, not as the trust verdict.
 2. Verify repository identity, license and notices, release/maintenance history, security posture, automated tests, dependencies, supported devices, and whether the project accepts the intended product use.
-3. Build a small compatibility proof before replacing current systems. Compare integration/upgrade burden, runtime performance, resource/service costs, and failure modes against the existing code.
-4. Record the decision, sources, exact upstream version/commit, and attribution requirements. Prefer upstream contributions or thin adapters over a long-lived private fork.
+3. Check whether the candidate works with the current Three.js/Rapier/Vite stack. Build a small compatibility proof before replacing current systems; compare integration/upgrade burden, runtime performance, resource/service costs, and failure modes.
+4. Reuse a suitable existing solution before investing in a bespoke design. If credible candidates do not fit, record what was evaluated and why before building new.
+5. Record the decision, sources, exact upstream version/commit, and attribution requirements. Prefer upstream contributions or thin adapters over a long-lived private fork.
 
 Reuse is a strong preference, not permission to import code blindly. Do not trade away licensing compliance, security, reliability, or the user's budget to maximize the amount of copied code.
 
