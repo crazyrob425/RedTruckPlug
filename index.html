@@ -63,6 +63,23 @@
           </div>
 
           <div id="hud-toast-banner" class="hud-toast-banner hidden"></div>
+
+          <!-- Active Co-Op Team HUD Badge -->
+          <div id="hud-coop-team-badge" class="hud-coop-team-badge hidden">
+            <span id="hud-coop-color-dot" class="hud-coop-color-dot"></span>
+            <span id="hud-coop-team-text">BLUE TEAM · PARTNER: VIPER-2</span>
+          </div>
+
+          <!-- Incoming Pager Co-Op Invite Alert -->
+          <button
+            id="hud-pager-alert"
+            class="hud-pager-alert hidden"
+            type="button"
+            title="Press SPACE or tap to open Co-Op Pager Invites"
+          >
+            <span class="pager-chip">PAGER</span>
+            <span id="hud-pager-text">VIPER-2 invites you to join their team · PRESS [SPACE]</span>
+          </button>
         </div>
 
         <div class="hud-settings-anchor">
@@ -80,6 +97,45 @@
                 · BANK: <span id="hud-bank-count" class="hud-bank-count">0</span>
               </div>
             </div>
+
+            <!-- Multiplayer Cellphone Voice Chat Toggle Buttons (Desktop & Mobile Cellphone) -->
+            <div class="hud-voice-cellphone-group" role="group" aria-label="Multiplayer Cellphone Voice Chat Controls">
+              <button
+                id="btn-voice-toggle"
+                class="hud-voice-btn"
+                type="button"
+                aria-pressed="false"
+                title="Toggle Game-Wide Cellphone Voice Chat (V)"
+              >
+                <svg class="voice-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                </svg>
+                <span id="hud-voice-toggle-label" class="hud-voice-label">VOICE OFF</span>
+              </button>
+              <button
+                id="btn-voice-speaker"
+                class="hud-voice-btn hud-voice-speaker-btn is-active"
+                type="button"
+                aria-pressed="true"
+                title="Toggle AI & Convoy Voice Speaker Audio"
+              >
+                <svg class="voice-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                  <line x1="12" y1="19" x2="12" y2="23"></line>
+                  <line x1="8" y1="23" x2="16" y2="23"></line>
+                </svg>
+                <span id="hud-voice-speaker-label" class="hud-voice-label">COMMS ON</span>
+              </button>
+            </div>
+
+            <!-- Co-Op / Spacebar Menu Button -->
+            <button
+              id="btn-hud-coop"
+              class="hud-top20-btn hud-coop-btn"
+              type="button"
+              title="Park / Halt &amp; Open Co-Op Team Menu (SPACE)"
+            >CO-OP</button>
 
             <!-- Top 20 Online Leaderboard Button -->
             <button
@@ -109,6 +165,29 @@
               </svg>
             </button>
           </div>
+
+          <!-- Live Voice Comms Status & AI Convoy Scoreboard Strip -->
+          <div id="hud-voice-status-bar" class="hud-voice-status-bar">
+            <div class="hud-voice-status-row">
+              <span id="hud-voice-status-dot" class="hud-voice-dot"></span>
+              <span id="hud-voice-status-text" class="hud-voice-status-text">COMMS STANDBY · TAP VOICE TO TALK</span>
+              <button id="btn-quick-say-toggle" class="hud-quick-say-btn" type="button" title="Send Voice/Text Command to AI Convoy">SAY</button>
+            </div>
+            <div id="hud-voice-transcript-line" class="hud-voice-transcript-line hidden"></div>
+            <div id="hud-ai-reply-line" class="hud-ai-reply-line hidden"></div>
+            <form id="hud-quick-say-form" class="hud-quick-say-form hidden">
+              <input
+                id="input-quick-say"
+                class="hud-quick-say-input"
+                type="text"
+                maxlength="120"
+                placeholder="Tell AI squad: follow, ram cops, garage, boost..."
+                autocomplete="off"
+              />
+              <button class="hud-quick-say-send" type="submit">TX</button>
+            </form>
+            <div id="hud-ai-scoreboard" class="hud-ai-scoreboard hidden"></div>
+          </div>
         </div>
       </header>
 
@@ -131,6 +210,24 @@
               placeholder="AGENT-X"
               autocomplete="off"
             />
+          </div>
+
+          <!-- 0-4 AI NPC Convoy Players Selector (User always starts with Rapid Red) -->
+          <div class="ai-convoy-selector" role="group" aria-label="AI NPC Multiplayer Players">
+            <div class="ai-convoy-header">
+              <span class="ai-convoy-title">AI NPC PLAYERS (SIMULATED MULTIPLAYER)</span>
+              <span class="ai-player-red-badge">YOU: RAPID RED</span>
+            </div>
+            <div class="ai-count-pills" id="ai-count-pills">
+              <button type="button" class="ai-count-btn is-selected" data-ai-count="0">0 · SOLO</button>
+              <button type="button" class="ai-count-btn" data-ai-count="1">1 AI</button>
+              <button type="button" class="ai-count-btn" data-ai-count="2">2 AI</button>
+              <button type="button" class="ai-count-btn" data-ai-count="3">3 AI</button>
+              <button type="button" class="ai-count-btn" data-ai-count="4">4 AI</button>
+            </div>
+            <div id="ai-roster-preview" class="ai-roster-preview">
+              <span class="ai-roster-hint">SOLO RUN — ADD 1–4 AI TRUCKS FOR LIVE RIVALRY &amp; VOICE COMMS</span>
+            </div>
           </div>
 
           <div class="welcome-controls-grid">
@@ -188,6 +285,17 @@
                 <kbd class="welcome-key welcome-key-green">G</kbd>
                 <span>GPS ARROW</span>
                 <span id="gps-toggle-state" class="gps-toggle-pill">ON</span>
+              </button>
+              <button
+                id="btn-toggle-gyro"
+                class="gps-toggle-row is-enabled"
+                type="button"
+                aria-pressed="true"
+                title="Toggle Mobile Gyroscope Tilt Steering"
+              >
+                <kbd class="welcome-key welcome-key-green">T</kbd>
+                <span>GYRO STEERING</span>
+                <span id="gyro-toggle-state" class="gps-toggle-pill">ON</span>
               </button>
             </div>
           </div>
@@ -253,11 +361,68 @@
         </div>
       </div>
 
-      <!-- Top 20 Online Leaderboard Modal -->
+      <!-- Spacebar Pause (Solo/AI) & Live Co-Op Team Setup / Pager Modal -->
+      <div id="coop-modal-overlay" class="welcome-dialog-overlay coop-modal-overlay hidden" role="dialog" aria-labelledby="coop-modal-title">
+        <div class="welcome-dialog-card coop-modal-card">
+          <div id="coop-modal-eyebrow" class="welcome-eyebrow">TRUCK PARKED · FULL GAME PAUSED</div>
+          <h2 id="coop-modal-title" class="hud-finish-title coop-modal-title">CO-OP &amp; CONVOY TERMINAL</h2>
+
+          <!-- Quick WebRTC Room Link for Real-Life Multiplayer Convoy -->
+          <div class="coop-room-bar">
+            <label for="input-convoy-room" class="coop-room-label">MULTIPLAYER ROOM</label>
+            <input id="input-convoy-room" class="coop-room-input" type="text" maxlength="16" placeholder="BLOCK-7" autocomplete="off" />
+            <button id="btn-join-convoy" class="coop-action-sm-btn" type="button">LINK</button>
+            <span id="coop-peer-live-pill" class="coop-peer-live-pill">0 REAL ONLINE</span>
+          </div>
+
+          <!-- Current Active Co-Op Team Banner (when teamed) -->
+          <div id="coop-active-team-panel" class="coop-active-team-panel hidden">
+            <div class="coop-team-info">
+              <span id="coop-panel-dot" class="coop-panel-dot"></span>
+              <div class="coop-team-copy">
+                <div id="coop-panel-team-name" class="coop-panel-team-name">BLUE TEAM</div>
+                <div id="coop-panel-team-sub" class="coop-panel-team-sub">GROUP SCORE: 0 · 50/50 SPLIT AT LEVEL END · FRIENDLY FIRE OFF</div>
+              </div>
+            </div>
+            <button id="btn-coop-disband" class="coop-decline-btn" type="button">LEAVE TEAM</button>
+          </div>
+
+          <!-- Incoming Pager Invites Section -->
+          <div class="coop-section-box">
+            <div class="coop-section-header">
+              <span>INCOMING PAGER INVITES</span>
+              <span id="coop-invites-badge" class="coop-count-badge">0 OPEN</span>
+            </div>
+            <div id="coop-incoming-list" class="coop-list"></div>
+          </div>
+
+          <!-- Active Convoy Players (Real WebRTC + AI NPCs) Section -->
+          <div class="coop-section-box">
+            <div class="coop-section-header">
+              <span>ACTIVE PLAYERS (SELECT 1 TO INVITE)</span>
+              <span id="coop-outgoing-badge" class="coop-count-badge">READY</span>
+            </div>
+            <div id="coop-players-list" class="coop-list"></div>
+          </div>
+
+          <div class="finish-actions-row">
+            <button id="btn-close-coop" class="welcome-start-btn finish-action-btn" type="button">
+              <span class="welcome-start-text">RESUME SHIFT</span>
+              <kbd class="welcome-enter-kbd">SPACE / ESC</kbd>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top 20 Online Leaderboard Modal (Solo + Separate Co-Op Leaderboard Tabs) -->
       <div id="leaderboard-overlay" class="welcome-dialog-overlay leaderboard-overlay hidden" role="dialog" aria-labelledby="leaderboard-title">
         <div class="welcome-dialog-card leaderboard-card">
           <div class="welcome-eyebrow">GLOBAL SYNDICATE TRACKER</div>
           <h2 id="leaderboard-title" class="hud-finish-title leaderboard-title">TOP 20 DEALERS</h2>
+          <div class="lb-tabs-row" role="tablist" aria-label="Leaderboard Mode">
+            <button id="lb-tab-solo" class="lb-tab-btn is-active" type="button" role="tab" aria-selected="true">SOLO TOP 20</button>
+            <button id="lb-tab-coop" class="lb-tab-btn" type="button" role="tab" aria-selected="false">CO-OP TEAMS TOP 20</button>
+          </div>
           <div id="leaderboard-source-badge" class="leaderboard-source-badge">SYNCING ONLINE LEADERBOARD...</div>
           <div id="leaderboard-rows" class="leaderboard-rows"></div>
           <div class="finish-actions-row">

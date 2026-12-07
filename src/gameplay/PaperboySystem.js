@@ -1,9 +1,11 @@
 import * as THREE from 'three';
+import * as YUKA from 'yuka';
 import {
   TRUCK_COLORS,
   UPGRADE_CATALOG,
   createInitialUpgrades,
 } from './UpgradeManager.js';
+import { createVfxAndTextManager } from './VfxAndTextManager.js';
 
 const DAYS_OF_WEEK = [
   'MONDAY',
@@ -27,6 +29,25 @@ export function createPaperboySystem(scene, neighborhood, physics, audioSynth) {
   const gameplayRoot = new THREE.Group();
   gameplayRoot.name = 'PaperboyGameplayRoot';
   scene.add(gameplayRoot);
+
+  const vfx = createVfxAndTextManager(scene);
+
+  // Yuka Steering AI for Police Cruisers (Pursuit + House Obstacle Avoidance + Donut Seek)
+  const yukaManager = new YUKA.EntityManager();
+  const yukaPlayerProxy = new YUKA.MovingEntity();
+  yukaPlayerProxy.boundingRadius = 0.022;
+  yukaManager.add(yukaPlayerProxy);
+
+  const yukaObstacles = [];
+  for (const col of neighborhood.staticColliders) {
+    if (col.tag !== 'house' && col.tag !== 'garage') continue;
+    const obs = new YUKA.GameEntity();
+    obs.position.set(col.x, 0, col.z);
+    obs.boundingRadius = Math.max(col.hx, col.hz) + 0.014;
+    yukaObstacles.push(obs);
+    yukaManager.add(obs);
+  }
+  const yukaDonutTarget = new YUKA.Vector3();
 
   const BASE_MAX_BAGS = 24;
   const CHASE_GIVEUP_DIST = 0.36; // ~1.5-2 houses away
@@ -61,6 +82,18 @@ export function createPaperboySystem(scene, neighborhood, physics, audioSynth) {
   let onGameOverCallback = null;
   let onUpgradesChangedCallback = null;
   let onDeliveryResultCallback = null;
+
+  let coopManager = null;
+  let aiNpcManager = null;
+  let convoyMultiplayer = null;
+  let localDriverNameGetter = () => 'AGENT-X';
+
+  function setCoopContext({ coop, aiManager, convoy, getDriverName } = {}) {
+    if (coop) coopManager = coop;
+    if (aiManager) aiNpcManager = aiManager;
+    if (convoy) convoyMultiplayer = convoy;
+    if (getDriverName) localDriverNameGetter = getDriverName;
+  }
 
   function emitToast(text, tone = 'cyan') {
     if (onToastCallback) onToastCallback(text, tone);
@@ -422,6 +455,33 @@ export function createPaperboySystem(scene, neighborhood, physics, audioSynth) {
     g.position.set(initPose.x, 0, initPose.z);
     g.rotation.y = initPose.yaw;
 
+    let yukaVehicle = null;
+    let pursuitBehavior = null;
+    let donutSeekBehavior = null;
+    if (isPolice) {
+      yukaVehicle = new YUKA.Vehicle();
+      yukaVehicle.position.set(initPose.x, 0, initPose.z);
+      yukaVehicle.maxSpeed = 0.26;
+      yukaVehicle.maxForce = 1.65;
+      yukaVehicle.mass = 0.85;
+      yukaVehicle.boundingRadius = 0.018;
+
+      pursuitBehavior = new YUKA.PursuitBehavior(yukaPlayerProxy, 0.25);
+      pursuitBehavior.weight = 1.0;
+
+      donutSeekBehavior = new YUKA.SeekBehavior(yukaDonutTarget);
+      donutSeekBehavior.weight = 0.0;
+
+      const avoidBehavior = new YUKA.ObstacleAvoidanceBehavior(yukaObstacles);
+      avoidBehavior.dBoxMinLength = 0.06;
+      avoidBehavior.weight = 1.85;
+
+      yukaVehicle.steering.add(pursuitBehavior);
+      yukaVehicle.steering.add(donutSeekBehavior);
+      yukaVehicle.steering.add(avoidBehavior);
+      yukaManager.add(yukaVehicle);
+    }
+
     trafficCars.push({
       mesh: g,
       isPolice,
@@ -440,6 +500,9 @@ export function createPaperboySystem(scene, neighborhood, physics, audioSynth) {
       sirenCooldown: 0,
       postPursuitGrace: 0,
       returningToPatrol: false,
+      yukaVehicle,
+      pursuitBehavior,
+      donutSeekBehavior,
     });
   }
 
@@ -453,6 +516,9 @@ export function createPaperboySystem(scene, neighborhood, physics, audioSynth) {
     // Remove existing police cruisers so each level spawns the exact spread-out cruiser count
     for (let i = trafficCars.length - 1; i >= 0; i--) {
       if (trafficCars[i].isPolice) {
+        if (trafficCars[i].yukaVehicle) {
+          yukaManager.remove(trafficCars[i].yukaVehicle);
+        }
         gameplayRoot.remove(trafficCars[i].mesh);
         trafficCars.splice(i, 1);
       }
@@ -1157,6 +1223,8 @@ export function createPaperboySystem(scene, neighborhood, physics, audioSynth) {
     npcRec.visual.quest.visible = true;
     npcRec.rockCooldown = 0.45;
     spawnHouseResultBurst(npcRec.house.porchPos, false);
+    vfx.spawnQuarksBurst(npcRec.house.porchPos, false);
+    vfx.spawnTroikaPopup(npcRec.house.porchPos, 'MISSED!', 0xff3b30);
     if (onDeliveryResultCallback) {
       onDeliveryResultCallback({ house: npcRec.house, success: false, reasonText });
     }
@@ -1193,6 +1261,8 @@ export function createPaperboySystem(scene, neighborhood, physics, audioSynth) {
     deliveredBagMeshes.push(porchBag);
 
     spawnHouseResultBurst(npcRec.house.porchPos, true);
+    vfx.spawnQuarksBurst(npcRec.house.porchPos, true);
+    vfx.spawnTroikaPopup(npcRec.house.porchPos, `+${points}`, 0x39ff14);
     if (onDeliveryResultCallback) {
       onDeliveryResultCallback({ house: npcRec.house, success: true, points, label });
     }
@@ -1208,8 +1278,123 @@ export function createPaperboySystem(scene, neighborhood, physics, audioSynth) {
     checkDayResolution();
   }
 
-  function addScore(pts) {
-    gameState.score = Math.max(0, gameState.score + pts);
+  function serveCustomerByAi(npcRec, aiAgent, points = 500) {
+    if (!npcRec || npcRec.state === 'served' || npcRec.state === 'escaped') return false;
+    npcRec.state = 'served';
+    npcRec.house.servedToday = true;
+    npcRec.house.furiousToday = false;
+    npcRec.house.porchBeaconMat.opacity = 0.0;
+    npcRec.house.porchBeacon.visible = false;
+    npcRec.visual.npc.visible = true;
+    npcRec.visual.faceMat.color.setHex(0xebc19e);
+    npcRec.visual.faceMat.emissive.setHex(0x000000);
+    npcRec.visual.excl.visible = false;
+    npcRec.visual.quest.visible = false;
+    npcRec.visual.readyIcon.visible = false;
+    npcRec.visual.servedIcon.visible = true;
+
+    const porchBag = createThrownBagMesh();
+    const pSurf = neighborhood.sampleSurfaceHeight(npcRec.house.porchPos.x, npcRec.house.porchPos.z);
+    porchBag.position.set(
+      npcRec.house.porchPos.x,
+      Math.max(npcRec.house.porchPos.y, pSurf.y) + 0.0020,
+      npcRec.house.porchPos.z
+    );
+    porchBag.rotation.y = npcRec.house.facingYaw + (Math.random() - 0.5) * 0.6;
+    porchBag.scale.setScalar(1.25);
+    gameplayRoot.add(porchBag);
+    deliveredBagMeshes.push(porchBag);
+
+    spawnHouseResultBurst(npcRec.house.porchPos, true);
+    vfx.spawnQuarksBurst(npcRec.house.porchPos, true);
+    vfx.spawnTroikaPopup(npcRec.house.porchPos, `${aiAgent.callsign} +${points}`, aiAgent.colorNum || 0x00e5ff);
+    if (onDeliveryResultCallback) {
+      onDeliveryResultCallback({ house: npcRec.house, success: true, points, label: aiAgent.callsign });
+    }
+
+    gameState.servedCount += 1;
+    if (coopManager?.isTeammate(aiAgent.id)) {
+      addScore(points);
+      emitToast(`CO-OP ALLY ${aiAgent.callsign} SERVED ${npcRec.house.name.toUpperCase()}! +${points}`, 'green');
+    } else {
+      emitToast(`${aiAgent.callsign} SERVED ${npcRec.house.name.toUpperCase()}! (+${points})`, 'cyan');
+    }
+    checkDayResolution();
+    return true;
+  }
+
+  function spawnAiPuddingThrow(startPos, targetPos, npcRec, aiAgent, points = 500) {
+    const mesh = createThrownBagMesh();
+    mesh.position.copy(startPos);
+    gameplayRoot.add(mesh);
+    const vel = computeBallisticVelocity(startPos, targetPos, 1.05);
+    activeBags.push({
+      mesh,
+      pos: startPos.clone(),
+      vel,
+      age: 0,
+      spinX: (Math.random() - 0.5) * 16,
+      spinZ: (Math.random() - 0.5) * 16,
+      manualAim: false,
+      aimPoint: null,
+      autoTarget: null,
+      aiOwner: aiAgent,
+      aiNpcRec: npcRec,
+      aiPoints: points,
+    });
+    if (audioSynth.playBagThrow) audioSynth.playBagThrow();
+  }
+
+  function spawnAiCombatBagThrow(startPos, targetPos, attackerAgent) {
+    const mesh = createThrownBagMesh();
+    mesh.position.copy(startPos);
+    gameplayRoot.add(mesh);
+    const vel = computeBallisticVelocity(startPos, targetPos, 1.05);
+    activeBags.push({
+      mesh,
+      pos: startPos.clone(),
+      vel,
+      age: 0,
+      spinX: (Math.random() - 0.5) * 16,
+      spinZ: (Math.random() - 0.5) * 16,
+      manualAim: false,
+      aimPoint: null,
+      autoTarget: null,
+      aiCombatOwner: attackerAgent,
+    });
+    if (audioSynth.playBagThrow) audioSynth.playBagThrow();
+  }
+
+  function awardTruckDestroyBounty(victimName, droppedBags, worldPos = null) {
+    const bagGain = Math.max(1, Math.round(Number(droppedBags) || 1));
+    const ptsBonus = 2000; // Double open window delivery (2 x 1000)
+    gameState.maxBags = Math.max(gameState.maxBags, gameState.bags + bagGain);
+    gameState.bags += bagGain;
+    addScore(ptsBonus);
+    if (worldPos) {
+      vfx.spawnQuarksBurst(worldPos, true);
+      vfx.spawnTroikaPopup(worldPos, `KO +${ptsBonus} +${bagGain} BAGS`, 0xffcc00);
+    }
+    if (audioSynth.playDeliveryChime) audioSynth.playDeliveryChime();
+    emitToast(
+      `DESTROYED ${String(victimName || 'RIVAL').toUpperCase()}! +${ptsBonus} PTS & +${bagGain} BAGS (25% LOOT)!`,
+      'green'
+    );
+  }
+
+  function addScore(pts, { fromCoopSync = false } = {}) {
+    if (coopManager?.active) {
+      const updatedGroup = coopManager.addGroupPoints(pts);
+      gameState.score = updatedGroup;
+      if (!fromCoopSync && !coopManager.partnerIsAi && convoyMultiplayer?.isActive?.() && coopManager.partnerId) {
+        convoyMultiplayer.sendCoopSignal(
+          { kind: 'scoreSync', groupScore: updatedGroup },
+          coopManager.partnerId
+        );
+      }
+    } else {
+      gameState.score = Math.max(0, gameState.score + pts);
+    }
     if (pts > 0) {
       gameState.bankPoints += pts;
     }
@@ -1304,10 +1489,25 @@ export function createPaperboySystem(scene, neighborhood, physics, audioSynth) {
   // -------------------------------------------------------------------------
   // 6. MAIN GAMEPLAY UPDATE LOOP
   // -------------------------------------------------------------------------
-  function update(dt, elapsedTime) {
+  function update(dt, elapsedTime, activeCamera = null) {
     if (gameState.activeThrowCooldown > 0) {
       gameState.activeThrowCooldown = Math.max(0, gameState.activeThrowCooldown - dt);
     }
+
+    const st = physics.state;
+    const truckPos = st.position;
+    vfx.update(dt, activeCamera, st);
+
+    // Sync Yuka player proxy + obstacle-aware steering manager
+    yukaPlayerProxy.position.set(truckPos.x, 0, truckPos.z);
+    if (st.tangent) {
+      const spd = st.speed || 0;
+      yukaPlayerProxy.velocity.set(st.tangent.x * spd, 0, st.tangent.z * spd);
+    }
+    if (activeDonuts.length > 0) {
+      yukaDonutTarget.set(activeDonuts[0].pos.x, 0, activeDonuts[0].pos.z);
+    }
+    yukaManager.update(dt);
 
     // Update 3D delivery result burst particles
     for (let i = resultBurstParticles.length - 1; i >= 0; i--) {
@@ -1325,8 +1525,6 @@ export function createPaperboySystem(scene, neighborhood, physics, audioSynth) {
       const sc = Math.max(0.05, 1 - bp.age / bp.maxAge);
       bp.mesh.scale.setScalar(sc);
     }
-    const st = physics.state;
-    const truckPos = st.position;
 
     if (gameState.gameOver || gameState.dayComplete) {
       return;
@@ -1348,7 +1546,98 @@ export function createPaperboySystem(scene, neighborhood, physics, audioSynth) {
         (1 + (gameState.upgrades.magnetThrowTier || 0) * 0.28) *
         (b.manualAim ? 1.18 : 1.0);
 
-      // 0) Direct straight-line / auto-target arrival check (ensures crisp lock hits!)
+      // 0) Direct AI throw target check
+      if (!resolved && b.aiOwner && b.aiNpcRec) {
+        if (b.pos.distanceTo(b.aiNpcRec.house.porchPos) < 0.032) {
+          if (serveCustomerByAi(b.aiNpcRec, b.aiOwner, b.aiPoints || 500)) {
+            b.aiOwner.score += (b.aiPoints || 500);
+            b.aiOwner.servedCount += 1;
+          }
+          resolved = true;
+        }
+      }
+
+      // 0A) PvP Delivery Bag Hits on Player, AI NPCs, and WebRTC Peers
+      if (!resolved && b.aiCombatOwner) {
+        const dPlayer = Math.hypot(b.pos.x - truckPos.x, b.pos.z - truckPos.z);
+        if (dPlayer < 0.030 && Math.abs(b.pos.y - (truckPos.y + 0.012)) < 0.025) {
+          if (!coopManager?.isTeammate(b.aiCombatOwner.id)) {
+            spawnPuddingSplatter(truckPos.x, truckPos.y + 0.002, truckPos.z, 1.0);
+            if (audioSynth.playPuddingSplat) audioSynth.playPuddingSplat();
+            if (triggerDamage(1, `${b.aiCombatOwner.callsign} BAG HIT!`)) {
+              emitToast(`${b.aiCombatOwner.callsign} PELTED YOUR TRUCK! -1 HP`, 'red');
+            }
+          }
+          resolved = true;
+        }
+      }
+
+      if (!resolved && !b.aiOwner && !b.aiCombatOwner) {
+        // Player thrown bag hitting AI NPC Truck
+        if (aiNpcManager) {
+          const agents = aiNpcManager.getActiveAgents();
+          for (const ag of agents) {
+            if (ag.brokenDown) continue;
+            const dAi = Math.hypot(b.pos.x - ag.position.x, b.pos.z - ag.position.z);
+            if (dAi < 0.032 && Math.abs(b.pos.y - (ag.position.y + 0.012)) < 0.026) {
+              if (coopManager?.isTeammate(ag.id)) {
+                emitToast(`FRIENDLY SHIELD — ${ag.callsign} IS ON YOUR CO-OP TEAM!`, 'cyan');
+                resolved = true;
+                break;
+              }
+              spawnPuddingSplatter(ag.position.x, ag.position.y + 0.002, ag.position.z, 1.0);
+              if (audioSynth.playPuddingSplat) audioSynth.playPuddingSplat();
+              const res = aiNpcManager.damageAgent(
+                ag,
+                1,
+                ag.position.x - b.pos.x,
+                ag.position.z - b.pos.z,
+                'player'
+              );
+              if (res.destroyed) {
+                awardTruckDestroyBounty(ag.callsign, res.droppedBags, ag.position);
+              } else if (res.damaged) {
+                emitToast(`PELTED ${ag.callsign}! (-1 HP · ${ag.health}/${ag.maxHealth})`, 'amber');
+              }
+              resolved = true;
+              break;
+            }
+          }
+        }
+
+        // Player thrown bag hitting Real WebRTC Multiplayer Peer Truck
+        if (!resolved && convoyMultiplayer?.getPeersList) {
+          const peers = convoyMultiplayer.getPeersList();
+          for (const peer of peers) {
+            if (peer.brokenDown) continue;
+            const dPeer = Math.hypot(b.pos.x - peer.mesh.position.x, b.pos.z - peer.mesh.position.z);
+            if (dPeer < 0.034 && Math.abs(b.pos.y - (peer.mesh.position.y + 0.012)) < 0.026) {
+              if (coopManager?.isTeammate(peer.peerId)) {
+                emitToast(`FRIENDLY SHIELD — ${peer.name} IS YOUR CO-OP ALLY!`, 'cyan');
+                resolved = true;
+                break;
+              }
+              spawnPuddingSplatter(peer.mesh.position.x, peer.mesh.position.y + 0.002, peer.mesh.position.z, 1.0);
+              if (audioSynth.playPuddingSplat) audioSynth.playPuddingSplat();
+              convoyMultiplayer.sendPvpEvent(
+                {
+                  kind: 'bagHit',
+                  dmg: 1,
+                  nx: peer.mesh.position.x - b.pos.x,
+                  nz: peer.mesh.position.z - b.pos.z,
+                  attackerName: localDriverNameGetter(),
+                },
+                peer.peerId
+              );
+              emitToast(`PELTED ${peer.name}! -1 HP`, 'amber');
+              resolved = true;
+              break;
+            }
+          }
+        }
+      }
+
+      // 0B) Direct straight-line / auto-target arrival check (ensures crisp lock hits!)
       if (!resolved && b.autoTarget && b.autoTarget.kind === 'straight_line') {
         const at = b.autoTarget;
         if (b.pos.distanceTo(at.targetPos) < 0.026 * catchMult) {
@@ -1372,7 +1661,7 @@ export function createPaperboySystem(scene, neighborhood, physics, audioSynth) {
       }
 
       // 1) Check direct hit on Customer NPC (4-tier delivery points based on where homeowner is!)
-      if (!resolved) {
+      if (!resolved && !b.aiOwner) {
         for (const npcRec of customerNpcs) {
           if (npcRec.state === 'served' || npcRec.state === 'escaped') continue;
           const dNpc = Math.hypot(b.pos.x - npcRec.pos.x, b.pos.z - npcRec.pos.z);
@@ -1825,7 +2114,8 @@ export function createPaperboySystem(scene, neighborhood, physics, audioSynth) {
         car.sirenCooldown -= dt;
         if (car.sirenCooldown <= 0) {
           car.sirenCooldown = 0.62;
-          if (audioSynth.playPoliceSirenPulse) audioSynth.playPoliceSirenPulse();
+          if (audioSynth.playSpatialSiren) audioSynth.playSpatialSiren(car.mesh.position);
+          else if (audioSynth.playPoliceSirenPulse) audioSynth.playPoliceSirenPulse();
         }
 
         // Flash roof lights brightly while chasing!
@@ -1844,21 +2134,46 @@ export function createPaperboySystem(scene, neighborhood, physics, audioSynth) {
           if (car.blueBar) car.blueBar.visible = false;
           emitToast('SURVIVED 8s CHASE! 5-O DRIVING AWAY!', 'cyan');
         } else {
-          // Actively steer cruiser toward player's F-150 to ram them off the road!
-          const dx = truckPos.x - car.x;
-          const dz = truckPos.z - car.z;
-          const targetYaw = Math.atan2(dx, dz);
-          let diff = targetYaw - car.yaw;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          const maxTurn = 4.4 * dt;
-          car.yaw += THREE.MathUtils.clamp(diff, -maxTurn, maxTurn);
+          // Yuka predictive Pursuit + ObstacleAvoidance + Donut attraction
+          if (car.yukaVehicle && car.pursuitBehavior && car.donutSeekBehavior) {
+            const hasNearbyDonut = activeDonuts.some(
+              (d) => Math.hypot(d.pos.x - car.x, d.pos.z - car.z) < 0.42
+            );
+            car.donutSeekBehavior.weight = hasNearbyDonut ? 2.4 : 0.0;
+            car.pursuitBehavior.weight = hasNearbyDonut ? 0.15 : 1.0;
 
-          const pursuitSpeed = 0.255;
-          car.x += Math.sin(car.yaw) * pursuitSpeed * dt;
-          car.z += Math.cos(car.yaw) * pursuitSpeed * dt;
-          car.x = THREE.MathUtils.clamp(car.x, -0.90, 0.90);
-          car.z = THREE.MathUtils.clamp(car.z, -0.90, 0.90);
+            const yv = car.yukaVehicle;
+            const dYuka = Math.hypot(yv.position.x - car.x, yv.position.z - car.z);
+            if (dYuka > 0.12) {
+              yv.position.set(car.x, 0, car.z);
+            }
+            const vx = yv.velocity.x;
+            const vz = yv.velocity.z;
+            if (Math.hypot(vx, vz) > 0.005) {
+              car.x = THREE.MathUtils.clamp(yv.position.x, -0.90, 0.90);
+              car.z = THREE.MathUtils.clamp(yv.position.z, -0.90, 0.90);
+              car.yaw = Math.atan2(vx, vz);
+            } else {
+              const dx = truckPos.x - car.x;
+              const dz = truckPos.z - car.z;
+              car.yaw = Math.atan2(dx, dz);
+              car.x = THREE.MathUtils.clamp(car.x + Math.sin(car.yaw) * 0.255 * dt, -0.90, 0.90);
+              car.z = THREE.MathUtils.clamp(car.z + Math.cos(car.yaw) * 0.255 * dt, -0.90, 0.90);
+              yv.position.set(car.x, 0, car.z);
+            }
+          } else {
+            const dx = truckPos.x - car.x;
+            const dz = truckPos.z - car.z;
+            const targetYaw = Math.atan2(dx, dz);
+            let diff = targetYaw - car.yaw;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            const maxTurn = 4.4 * dt;
+            car.yaw += THREE.MathUtils.clamp(diff, -maxTurn, maxTurn);
+            const pursuitSpeed = 0.255;
+            car.x = THREE.MathUtils.clamp(car.x + Math.sin(car.yaw) * pursuitSpeed * dt, -0.90, 0.90);
+            car.z = THREE.MathUtils.clamp(car.z + Math.cos(car.yaw) * pursuitSpeed * dt, -0.90, 0.90);
+          }
 
           // Keep cruiser outside house/garage solid boxes so it slides cleanly around blocks
           for (const col of neighborhood.staticColliders) {
@@ -1873,6 +2188,7 @@ export function createPaperboySystem(scene, neighborhood, physics, audioSynth) {
               const d = Math.sqrt(d2);
               car.x += (ox / d) * (0.016 - d);
               car.z += (oz / d) * (0.016 - d);
+              if (car.yukaVehicle) car.yukaVehicle.position.set(car.x, 0, car.z);
             }
           }
 
@@ -1928,6 +2244,10 @@ export function createPaperboySystem(scene, neighborhood, physics, audioSynth) {
 
       car.mesh.position.set(car.x, 0, car.z);
       car.mesh.rotation.y = car.yaw;
+      if (car.yukaVehicle) {
+        car.yukaVehicle.position.set(car.x, 0, car.z);
+        car.yukaVehicle.velocity.set(0, 0, 0);
+      }
 
       if (car.isPolice && car.redBar && car.blueBar) {
         car.redBar.visible = false;
@@ -2053,13 +2373,28 @@ export function createPaperboySystem(scene, neighborhood, physics, audioSynth) {
       gameState.dayComplete = true;
       const healthBonus = st.health * 25;
       addScore(1000 + healthBonus);
+      let coopSplit = null;
+      if (coopManager?.active) {
+        coopSplit = coopManager.computeLevelSplit5050();
+        if (coopSplit) {
+          gameState.score = coopSplit.splitScore;
+          if (coopSplit.partnerIsAi && aiNpcManager) {
+            const ally = aiNpcManager.getActiveAgents().find((a) => a.id === coopSplit.partnerId);
+            if (ally) ally.score = coopSplit.splitScore;
+          }
+        }
+      }
+      vfx.fireCelebrationConfetti('level');
       if (audioSynth.playRaceFinishFanfare) audioSynth.playRaceFinishFanfare();
-      if (onDayEndCallback) onDayEndCallback(getSummary());
+      const summary = getSummary();
+      summary.coopSplit = coopSplit;
+      if (onDayEndCallback) onDayEndCallback(summary);
     }
   }
 
   return {
     gameState,
+    vfx,
     customerNpcs,
     trafficCars,
     footCops,
@@ -2067,7 +2402,14 @@ export function createPaperboySystem(scene, neighborhood, physics, audioSynth) {
     streetHazards,
     activeBags,
     activeDonuts,
+    setCoopContext,
     throwPuddingBag,
+    spawnAiPuddingThrow,
+    spawnAiCombatBagThrow,
+    serveCustomerByAi,
+    awardTruckDestroyBounty,
+    triggerDamage,
+    addScore,
     activateNos,
     dropDonutDecoy,
     purchaseUpgrade,

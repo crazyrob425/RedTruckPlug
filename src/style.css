@@ -1167,15 +1167,15 @@ body {
     );
   }
 
-  /* Single-row top HUD layout containing Map (Left), KM/H Speedo (Center), Lap/Time (Right) pinned 24px from top */
+  /* Single-row top HUD layout containing Map (Left), KM/H Speedo (Center), Lap/Time (Right), plus Cellphone Voice Strip */
   #hud-root {
-    top: 24px;
+    top: 16px;
     bottom: auto;
     height: auto;
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 6px;
     padding: 0 10px;
   }
@@ -1187,11 +1187,33 @@ body {
     display: contents;
   }
 
-  /* Hide Desk Racer brand title & mute button on mobile so only the 3 HUD components sit in the top row */
+  /* Hide Desk Racer brand title & mute button on mobile so HUD top row + cellphone voice controls stay clean */
   .hud-top-left-stack,
   #hud-brand-logo,
-  #btn-mute-sound {
+  #btn-mute-sound,
+  #btn-hud-leaderboard {
     display: none !important;
+  }
+
+  .hud-voice-cellphone-group {
+    order: 4;
+    flex: 0 0 auto;
+    gap: 5px;
+  }
+
+  .hud-voice-btn {
+    height: 32px;
+    padding: 0 8px;
+    font-size: 9.5px;
+    transform: skewX(-8deg);
+  }
+
+  .hud-voice-status-bar {
+    order: 5;
+    flex: 1 1 55%;
+    min-width: 150px;
+    margin-top: 0;
+    padding: 4px 8px;
   }
 
   /* 1. Left Slot: Scaled 3D Racetrack Minimap */
@@ -2104,5 +2126,738 @@ body {
     gap: 6px;
   }
 }
+
+/* Street Racing Mini-Game Overlay */
+.street-racing-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 50;
+  font-family: 'Orbitron', sans-serif;
+  box-sizing: border-box;
+}
+.sr-header {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10, 15, 24, 0.88);
+  border: 1px solid rgba(57, 255, 20, 0.65);
+  padding: 10px 20px;
+  border-radius: 8px;
+  text-align: center;
+  box-shadow: 0 0 20px rgba(57, 255, 20, 0.28);
+}
+.sr-title {
+  font-size: 13px;
+  color: #39ff14;
+  letter-spacing: 1.2px;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+.sr-hud-row {
+  display: flex;
+  gap: 20px;
+  font-size: 14px;
+  color: #ffffff;
+  justify-content: center;
+}
+.sr-item-banner {
+  position: absolute;
+  top: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 204, 0, 0.92);
+  color: #000000;
+  padding: 12px 24px;
+  border-radius: 6px;
+  text-align: center;
+  font-weight: 800;
+  pointer-events: auto;
+  box-shadow: 0 0 30px rgba(255, 204, 0, 0.6);
+  animation: srItemPulse 0.5s ease infinite alternate;
+}
+.sr-item-text {
+  font-size: 14px;
+  margin-top: 4px;
+  color: #111111;
+}
+@keyframes srItemPulse {
+  from { transform: translateX(-50%) scale(1.0); }
+  to { transform: translateX(-50%) scale(1.06); }
+}
+
+/* ============================================================================
+   CELLPHONE VOICE CHAT CONTROLS, AI SCOREBOARD & 0-4 AI CONVOY SELECTOR
+   ============================================================================ */
+.hud-voice-cellphone-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.hud-voice-btn {
+  pointer-events: auto;
+  cursor: pointer;
+  height: 36px;
+  padding: 0 11px;
+  transform: skewX(-12deg);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(6, 10, 18, 0.84);
+  border: 1.5px solid rgba(0, 229, 255, 0.45);
+  border-radius: 6px;
+  color: rgba(235, 245, 255, 0.88);
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.88);
+  transition: all 0.15s ease;
+}
+
+.hud-voice-btn:hover {
+  border-color: #ffffff;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(0, 229, 255, 0.48);
+}
+
+.hud-voice-btn.is-active {
+  background: linear-gradient(95deg, rgba(57, 255, 20, 0.25) 0%, rgba(0, 229, 255, 0.28) 100%);
+  border-color: #39ff14;
+  color: #b8ffaa;
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.88),
+    0 0 16px rgba(57, 255, 20, 0.45);
+}
+
+.hud-voice-btn.hud-voice-speaker-btn:not(.is-active) {
+  border-color: rgba(255, 88, 72, 0.65);
+  color: #ff9c92;
+}
+
+.voice-svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  transform: skewX(12deg);
+}
+
+.hud-voice-label {
+  transform: skewX(12deg);
+  white-space: nowrap;
+}
+
+.hud-settings-anchor {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.hud-voice-status-bar {
+  pointer-events: auto;
+  width: min(390px, 90vw);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(6, 10, 18, 0.80);
+  border: 1px solid rgba(0, 229, 255, 0.28);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hud-voice-status-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.hud-voice-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  flex-shrink: 0;
+}
+
+.hud-voice-dot.is-live {
+  background: #39ff14;
+  box-shadow: 0 0 10px #39ff14;
+  animation: voiceDotPulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes voiceDotPulse {
+  from { transform: scale(0.85); opacity: 0.75; }
+  to { transform: scale(1.2); opacity: 1; }
+}
+
+.hud-voice-status-text {
+  flex: 1;
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: rgba(220, 240, 255, 0.86);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-quick-say-btn {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(0, 229, 255, 0.18);
+  border: 1px solid rgba(0, 229, 255, 0.65);
+  color: #00e5ff;
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 9.5px;
+  font-weight: 900;
+}
+
+.hud-quick-say-btn:hover {
+  background: rgba(0, 229, 255, 0.36);
+  color: #ffffff;
+}
+
+.hud-voice-transcript-line,
+.hud-ai-reply-line {
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  line-height: 1.28;
+  color: #e6f4ff;
+  word-break: break-word;
+}
+
+.hud-voice-transcript-line {
+  color: #ffd27d;
+}
+
+.hud-ai-reply-line {
+  color: #9bf6ff;
+}
+
+.hud-voice-transcript-line.hidden,
+.hud-ai-reply-line.hidden,
+.hud-quick-say-form.hidden,
+.hud-ai-scoreboard.hidden {
+  display: none !important;
+}
+
+.hud-quick-say-form {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.hud-quick-say-input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 5px;
+  border: 1px solid rgba(0, 229, 255, 0.55);
+  background: rgba(4, 8, 16, 0.92);
+  color: #ffffff;
+  font-family: 'Inter', sans-serif;
+  font-size: 11.5px;
+  outline: none;
+}
+
+.hud-quick-say-send {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 5px 10px;
+  border-radius: 5px;
+  border: 1px solid #39ff14;
+  background: rgba(57, 255, 20, 0.22);
+  color: #b8ffaa;
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.hud-ai-scoreboard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.hud-ai-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 9px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.hud-ai-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+/* Welcome Screen 0-4 AI NPC Selector */
+.ai-convoy-selector {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: rgba(6, 12, 24, 0.72);
+  border: 1px solid rgba(0, 229, 255, 0.34);
+}
+
+.ai-convoy-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.ai-convoy-title {
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.07em;
+  color: #00e5ff;
+}
+
+.ai-player-red-badge {
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: rgba(208, 18, 30, 0.28);
+  border: 1px solid rgba(255, 72, 82, 0.75);
+  color: #ff9ba2;
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.ai-count-pills {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.ai-count-btn {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 7px 4px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(235, 244, 255, 0.85);
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 11px;
+  font-weight: 900;
+  transition: all 0.14s ease;
+}
+
+.ai-count-btn:hover {
+  border-color: rgba(0, 229, 255, 0.7);
+  color: #ffffff;
+}
+
+.ai-count-btn.is-selected {
+  background: linear-gradient(95deg, rgba(0, 229, 255, 0.28) 0%, rgba(57, 255, 20, 0.24) 100%);
+  border-color: #39ff14;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(57, 255, 20, 0.35);
+}
+
+.ai-roster-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 22px;
+}
+
+.ai-roster-hint {
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  color: rgba(220, 234, 255, 0.72);
+}
+
+.ai-roster-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.ai-roster-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+}
+
+/* ============================================================================
+   CO-OP TEAM HUD BADGE, PAGER ALERT, SPACEBAR CO-OP MODAL & LEADERBOARD TABS
+   ============================================================================ */
+.hud-coop-btn {
+  border-color: rgba(57, 255, 20, 0.65);
+  color: #b8ffaa;
+}
+
+.hud-coop-team-badge {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: rgba(6, 10, 18, 0.86);
+  border: 1.5px solid #39ff14;
+  color: #ffffff;
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.85), 0 0 14px rgba(57, 255, 20, 0.25);
+}
+
+.hud-coop-color-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  flex-shrink: 0;
+}
+
+.hud-pager-alert {
+  pointer-events: auto;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(360px, 86vw);
+  padding: 6px 11px;
+  border-radius: 8px;
+  background: linear-gradient(95deg, rgba(255, 170, 0, 0.28) 0%, rgba(12, 18, 30, 0.92) 100%);
+  border: 1.5px solid #ffd27d;
+  color: #fff2cc;
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 10px;
+  font-weight: 800;
+  text-align: left;
+  box-shadow: 0 0 20px rgba(255, 190, 40, 0.42);
+  animation: pagerBlink 0.75s ease-in-out infinite alternate;
+}
+
+@keyframes pagerBlink {
+  from { border-color: #ffd27d; box-shadow: 0 0 12px rgba(255, 190, 40, 0.35); }
+  to { border-color: #ffffff; box-shadow: 0 0 24px rgba(255, 210, 90, 0.72); }
+}
+
+.pager-chip {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #ffd27d;
+  color: #0b0f18;
+  font-weight: 900;
+  font-size: 9.5px;
+  flex-shrink: 0;
+}
+
+.coop-modal-overlay {
+  z-index: 66;
+}
+
+.coop-modal-card {
+  width: min(680px, 94vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 22px 24px 18px;
+  text-align: left;
+}
+
+.coop-modal-title {
+  font-size: clamp(22px, 4vw, 30px);
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.coop-room-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: rgba(6, 12, 24, 0.8);
+  border: 1px solid rgba(0, 229, 255, 0.32);
+}
+
+.coop-room-label {
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 10px;
+  font-weight: 900;
+  color: #00e5ff;
+}
+
+.coop-room-input {
+  width: 130px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  border: 1px solid rgba(0, 229, 255, 0.55);
+  background: rgba(4, 8, 16, 0.92);
+  color: #ffffff;
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.coop-action-sm-btn {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 5px 11px;
+  border-radius: 5px;
+  border: 1px solid #00e5ff;
+  background: rgba(0, 229, 255, 0.22);
+  color: #ffffff;
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.coop-peer-live-pill {
+  margin-left: auto;
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 10px;
+  font-weight: 800;
+  color: #39ff14;
+}
+
+.coop-active-team-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: rgba(57, 255, 20, 0.12);
+  border: 1.5px solid #39ff14;
+}
+
+.coop-team-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.coop-panel-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  flex-shrink: 0;
+}
+
+.coop-panel-team-name {
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 14px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.coop-panel-team-sub {
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  color: #c8ffd0;
+}
+
+.coop-section-box {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.coop-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 11px;
+  font-weight: 900;
+  color: #ffd27d;
+}
+
+.coop-count-badge {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(0, 229, 255, 0.16);
+  color: #00e5ff;
+  font-size: 10px;
+}
+
+.coop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.coop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: rgba(6, 10, 18, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.coop-row-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.coop-row-name {
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.coop-row-meta {
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  color: rgba(220, 236, 255, 0.78);
+}
+
+.coop-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.coop-invite-btn,
+.coop-accept-btn {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 5px 10px;
+  border-radius: 5px;
+  border: 1px solid #39ff14;
+  background: rgba(57, 255, 20, 0.22);
+  color: #b8ffaa;
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.coop-invite-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.coop-decline-btn {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 5px 10px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 82, 72, 0.75);
+  background: rgba(255, 62, 52, 0.20);
+  color: #ffaaa4;
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.coop-empty {
+  font-family: 'Inter', sans-serif;
+  font-size: 11.5px;
+  color: rgba(220, 236, 255, 0.65);
+  padding: 6px 2px;
+}
+
+.lb-tabs-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.lb-tab-btn {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(235, 244, 255, 0.8);
+  font-family: 'Orbitron', sans-serif;
+  font-style: italic;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.lb-tab-btn.is-active {
+  border-color: #00e5ff;
+  background: rgba(0, 229, 255, 0.22);
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(0, 229, 255, 0.35);
+}
+
+
 
 

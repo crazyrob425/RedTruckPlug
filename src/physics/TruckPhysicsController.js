@@ -54,6 +54,7 @@ export async function createTruckPhysicsController(neighborhood) {
     right: false,
     brake: false,
   };
+  let gyroSteerVal = 0;
 
   function handleKey(code, isDown) {
     switch (code) {
@@ -332,7 +333,7 @@ export async function createTruckPhysicsController(neighborhood) {
     const maxFwdSpeed = 0.30 * upgSpeedMult * tireSpeedFactor * gasMult * nosMult * padMult;
     const maxRevSpeed = -0.18 * upgSpeedMult * tireSpeedFactor;
 
-    let rawSteer = (activeLeft ? 1 : 0) - (activeRight ? 1 : 0);
+    let rawSteer = (activeLeft ? 1 : 0) - (activeRight ? 1 : 0) + gyroSteerVal;
     // Blown tire wobble/pull on steering (reduced by Steering Rack upgrade)
     if (state.poppedTires > 0 && Math.abs(speed) > 0.03) {
       const steerStabilize = Math.max(0.20, 1.0 - (upgradeProfile.steerTier || 0) * 0.16);
@@ -490,6 +491,10 @@ export async function createTruckPhysicsController(neighborhood) {
   function clearTouchKeys() {
     for (const k of Object.keys(touchKeys)) touchKeys[k] = false;
   }
+  function setGyroSteer(val) {
+    const n = Number(val);
+    gyroSteerVal = Number.isFinite(n) ? THREE.MathUtils.clamp(n, -1.4, 1.4) : 0;
+  }
 
   function applyRamImpulse(nx, nz, knockStrength = 0.024) {
     if (state.brokenDown) return;
@@ -506,11 +511,24 @@ export async function createTruckPhysicsController(neighborhood) {
     syncOrientation();
   }
 
+  function haltTruck() {
+    speed = 0;
+    state.speed = 0;
+    state.isReversing = false;
+    keys.forward = false;
+    keys.backward = false;
+    keys.left = false;
+    keys.right = false;
+    keys.brake = false;
+    clearTouchKeys();
+  }
+
   return {
     state,
     keys,
     stepPhysics,
     resetToStart,
+    haltTruck,
     applyDamage,
     healHealth,
     activateGasBoost,
@@ -519,6 +537,7 @@ export async function createTruckPhysicsController(neighborhood) {
     applyRamImpulse,
     setTouchKey,
     clearTouchKeys,
+    setGyroSteer,
     setAutopilot: (on) => {
       state.autopilot = Boolean(on);
     },

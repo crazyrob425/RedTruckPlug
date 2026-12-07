@@ -1,5 +1,13 @@
 import * as THREE from 'three';
+import CustomShaderMaterial from 'three-custom-shader-material/vanilla';
+import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
+import { Evaluator, Brush, SUBTRACTION } from 'three-bvh-csg';
+import { InstancedMesh2 } from '@three.ez/instanced-mesh';
 import { getTrackAsphaltV4Textures } from './CoasterTrackBuilder.js';
+
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
+THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
+THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
 /**
  * Builds the full 3x3 suburban night-amber neighborhood grid + northern
@@ -55,14 +63,31 @@ export function buildSuburbanNeighborhood() {
   roadRough.needsUpdate = true;
   roadRough.repeat.set(18, 18);
 
-  const asphaltMat = new THREE.MeshStandardMaterial({
+  const asphaltMat = new CustomShaderMaterial({
+    baseMaterial: THREE.MeshStandardMaterial,
     map: roadAlbedo,
     normalMap: roadNorm,
     normalScale: new THREE.Vector2(1.05, 1.05),
     roughnessMap: roadRough,
-    roughness: 0.76,
-    metalness: 0.12,
-    envMapIntensity: 0.92,
+    roughness: 0.78,
+    metalness: 0.14,
+    envMapIntensity: 0.96,
+    vertexShader: /* glsl */ `
+      varying vec3 vAsphaltWorldPos;
+      void main() {
+        vAsphaltWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec3 vAsphaltWorldPos;
+      void main() {
+        float w1 = sin(vAsphaltWorldPos.x * 21.0 + vAsphaltWorldPos.z * 9.0);
+        float w2 = cos(vAsphaltWorldPos.z * 17.0 - vAsphaltWorldPos.x * 13.0);
+        float puddle = smoothstep(0.28, 0.88, (w1 * w2) * 0.5 + 0.5);
+        csm_Roughness = mix(csm_Roughness, 0.20, puddle * 0.68);
+        csm_Metalness = mix(csm_Metalness, 0.34, puddle * 0.45);
+      }
+    `,
   });
 
   // Procedural grass texture for suburban lawns
@@ -209,6 +234,7 @@ export function buildSuburbanNeighborhood() {
   // Full dark asphalt base covering neighborhood + bonus course north extension
   const groundGeo = new THREE.PlaneGeometry(3.2, 4.0);
   groundGeo.rotateX(-Math.PI / 2);
+  groundGeo.computeBoundsTree();
   const groundMesh = new THREE.Mesh(groundGeo, asphaltMat);
   groundMesh.position.set(0, 0, -0.55);
   groundMesh.receiveShadow = true;
@@ -343,6 +369,36 @@ export function buildSuburbanNeighborhood() {
     [-0.26 + HALF_STREET, 0.26 - HALF_STREET],
     [0.26 + HALF_STREET, 0.78 - HALF_STREET],
   ];
+
+  // InstancedMesh2 (@three.ez/instanced-mesh) GPU-culled amber curb bollards at block corners
+  const bollardCoords = [];
+  for (const [bx0, bx1] of blockIntervals) {
+    for (const [bz0, bz1] of blockIntervals) {
+      bollardCoords.push(
+        [bx0 + 0.008, bz0 + 0.008],
+        [bx1 - 0.008, bz0 + 0.008],
+        [bx0 + 0.008, bz1 - 0.008],
+        [bx1 - 0.008, bz1 - 0.008]
+      );
+    }
+  }
+  const bollardGeo = new THREE.CylinderGeometry(0.0018, 0.0022, 0.011, 8);
+  const bollardMat = new THREE.MeshStandardMaterial({
+    color: 0xffb347,
+    emissive: new THREE.Color(0xff8c1a),
+    emissiveIntensity: 0.75,
+    roughness: 0.35,
+    metalness: 0.35,
+  });
+  const cornerBollards = new InstancedMesh2(bollardGeo, bollardMat, { capacity: bollardCoords.length });
+  cornerBollards.addInstances(bollardCoords.length, (obj, idx) => {
+    const [cx, cz] = bollardCoords[idx];
+    obj.position.set(cx, SIDEWALK_H + 0.0055, cz);
+    obj.updateMatrix();
+  });
+  cornerBollards.computeBVH();
+  cornerBollards.name = 'CornerReflectorBollards';
+  root.add(cornerBollards);
 
   // Outer perimeter blocks/fences around the outer edges of the grid
   const staticColliders = [];
@@ -662,7 +718,7 @@ export function buildSuburbanNeighborhood() {
   /**
    * Builds a single interactive suburban house facing `yaw` (0 = +Z South, Math.PI = -Z North, etc.)
    */
-  function buildHouseLot(id, name, lotCenterX, lotCenterZ, facingYaw, styleIdx, hasParkedCar) {
+  function buildHouseLot(id, name, lotCenterX, lotCenterZ, facingYaw, styleIdx, hasParkedCar, hasGreenPortal = false) {
     const houseGroup = new THREE.Group();
     houseGroup.position.set(lotCenterX, SIDEWALK_H, lotCenterZ);
     houseGroup.rotation.y = facingYaw;
@@ -734,20 +790,36 @@ export function buildSuburbanNeighborhood() {
     garRoof.position.set(garX, garH + 0.0035, garZ);
     houseGroup.add(garRoof);
 
-    // Garage door (with warm strip overhead)
-    const garDoor = new THREE.Mesh(
-      new THREE.BoxGeometry(0.034, 0.026, 0.003),
-      whiteTrimMat
-    );
-    garDoor.position.set(garX, 0.013, garZ + garD * 0.5 + 0.001);
-    houseGroup.add(garDoor);
+    if (hasGreenPortal) {
+      const greenPortal = new THREE.Mesh(
+        new THREE.BoxGeometry(0.032, 0.024, 0.002),
+        new THREE.MeshBasicMaterial({ color: 0x39ff14 })
+      );
+      greenPortal.position.set(garX, 0.012, garZ + garD * 0.5 + 0.001);
+      houseGroup.add(greenPortal);
 
-    const garLight = new THREE.Mesh(
-      new THREE.BoxGeometry(0.006, 0.003, 0.004),
-      warmGlowBulbMat
-    );
-    garLight.position.set(garX, 0.031, garZ + garD * 0.5 + 0.002);
-    houseGroup.add(garLight);
+      const garLight = new THREE.Mesh(
+        new THREE.BoxGeometry(0.008, 0.004, 0.004),
+        new THREE.MeshBasicMaterial({ color: 0x39ff14 })
+      );
+      garLight.position.set(garX, 0.031, garZ + garD * 0.5 + 0.002);
+      houseGroup.add(garLight);
+    } else {
+      // Garage door (with warm strip overhead)
+      const garDoor = new THREE.Mesh(
+        new THREE.BoxGeometry(0.034, 0.026, 0.003),
+        whiteTrimMat
+      );
+      garDoor.position.set(garX, 0.013, garZ + garD * 0.5 + 0.001);
+      houseGroup.add(garDoor);
+
+      const garLight = new THREE.Mesh(
+        new THREE.BoxGeometry(0.006, 0.003, 0.004),
+        warmGlowBulbMat
+      );
+      garLight.position.set(garX, 0.031, garZ + garD * 0.5 + 0.002);
+      houseGroup.add(garLight);
+    }
 
     // Concrete Driveway extending from garage to street curb
     const driveway = new THREE.Mesh(
@@ -961,6 +1033,7 @@ export function buildSuburbanNeighborhood() {
       lotCenterZ,
       facingYaw,
       houseGroup,
+      hasGreenPortal,
       porchPos: porchWorldPos,
       porchRadius: 0.036,
       porchBeacon,
@@ -985,6 +1058,12 @@ export function buildSuburbanNeighborhood() {
       vandalizedCount: 0,
     };
     houseRecords.push(record);
+  }
+
+  // Randomly select 4 distinct houses out of 18 to have mini-mission green garage portals
+  const portalHouseIds = new Set();
+  while (portalHouseIds.size < 4) {
+    portalHouseIds.add(Math.floor(Math.random() * 18));
   }
 
   // Place 9 suburban blocks with lawn + raised sidewalk + 2 houses each (= 18 houses)
@@ -1026,7 +1105,8 @@ export function buildSuburbanNeighborhood() {
         cz - 0.095,
         Math.PI,
         (bx + bz) % 4,
-        hNorthId % 2 === 0
+        hNorthId % 2 === 0,
+        portalHouseIds.has(hNorthId)
       );
 
       const hSouthId = houseIdCounter++;
@@ -1037,7 +1117,8 @@ export function buildSuburbanNeighborhood() {
         cz + 0.095,
         0,
         (bx + bz + 1) % 4,
-        hSouthId % 3 !== 0
+        hSouthId % 3 !== 0,
+        portalHouseIds.has(hSouthId)
       );
 
       // Corner trees & sidewalk props (hydrants & trash cans)
@@ -1088,14 +1169,31 @@ export function buildSuburbanNeighborhood() {
   const bonusGroup = new THREE.Group();
   bonusGroup.name = 'BonusObstacleCourse';
 
-  // Bonus Gate Archway at (0, 0, -0.96)
-  const gatePillarL = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.095, 0.014), darkTrimMat);
-  gatePillarL.position.set(-0.115, 0.0475, -0.96);
-  bonusGroup.add(gatePillarL);
+  // Bonus Gate Archway sculpted cleanly with three-bvh-csg boolean subtraction at (0, 0, -0.96)
+  try {
+    const outerArchBrush = new Brush(new THREE.BoxGeometry(0.256, 0.104, 0.018), darkTrimMat);
+    outerArchBrush.position.set(0, 0.052, -0.96);
+    outerArchBrush.updateMatrixWorld();
 
-  const gatePillarR = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.095, 0.014), darkTrimMat);
-  gatePillarR.position.set(0.115, 0.0475, -0.96);
-  bonusGroup.add(gatePillarR);
+    const portalCutBrush = new Brush(new THREE.BoxGeometry(0.214, 0.078, 0.040), darkTrimMat);
+    portalCutBrush.position.set(0, 0.039, -0.96);
+    portalCutBrush.updateMatrixWorld();
+
+    const csgEvaluator = new Evaluator();
+    const archMonument = csgEvaluator.evaluate(outerArchBrush, portalCutBrush, SUBTRACTION);
+    archMonument.castShadow = true;
+    archMonument.receiveShadow = true;
+    archMonument.geometry.computeBoundsTree();
+    bonusGroup.add(archMonument);
+  } catch {
+    const gatePillarL = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.095, 0.014), darkTrimMat);
+    gatePillarL.position.set(-0.115, 0.0475, -0.96);
+    bonusGroup.add(gatePillarL);
+
+    const gatePillarR = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.095, 0.014), darkTrimMat);
+    gatePillarR.position.set(0.115, 0.0475, -0.96);
+    bonusGroup.add(gatePillarR);
+  }
 
   // Canvas sign: BONUS RUN
   const gateCanvas = document.createElement('canvas');

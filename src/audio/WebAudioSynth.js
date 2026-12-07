@@ -24,6 +24,46 @@
  * transient slices from `engine_sputter_burst_1..3.wav` (Rated 9/10 Realism,
  * 10/10 Clarity) and a clean <110 Hz acoustic muffler air thump.
  */
+import { Howl, Howler } from 'howler';
+
+function buildSirenWavDataUrl() {
+  const sampleRate = 16000;
+  const dur = 0.56;
+  const numSamples = Math.floor(sampleRate * dur);
+  const buf = new ArrayBuffer(44 + numSamples * 2);
+  const view = new DataView(buf);
+  const writeStr = (off, s) => {
+    for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + numSamples * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, numSamples * 2, true);
+
+  let phase = 0;
+  for (let i = 0; i < numSamples; i++) {
+    const t = i / sampleRate;
+    const u = t / dur;
+    const freq = 660 + 620 * Math.sin(u * Math.PI);
+    phase += (2 * Math.PI * freq) / sampleRate;
+    const env = Math.sin(u * Math.PI);
+    const sample = Math.tanh(Math.sin(phase) * 1.4) * 0.45 * env;
+    view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, sample)) * 32767, true);
+  }
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return `data:audio/wav;base64,${btoa(bin)}`;
+}
 
 const LOOP_STEM_FILES = {
   idle: 'kart_idle_loop.wav',
@@ -1130,11 +1170,48 @@ export function createDeskRacerHybridAudio(options = {}) {
     playRailImpact(1.3);
   }
 
+  let spatialSirenHowl = null;
+  function ensureSpatialHowl() {
+    if (spatialSirenHowl) return spatialSirenHowl;
+    try {
+      spatialSirenHowl = new Howl({
+        src: [buildSirenWavDataUrl()],
+        volume: 0.35,
+      });
+    } catch {
+      spatialSirenHowl = null;
+    }
+    return spatialSirenHowl;
+  }
+
+  function setListenerPosition(pos, forwardDir) {
+    if (!enabled) return;
+    try {
+      if (pos) Howler.pos(pos.x, pos.y, pos.z);
+      if (forwardDir) Howler.orientation(forwardDir.x, forwardDir.y, forwardDir.z, 0, 1, 0);
+    } catch {}
+  }
+
+  function playSpatialSiren(worldPos) {
+    if (!enabled) return;
+    const howl = ensureSpatialHowl();
+    if (howl && worldPos) {
+      try {
+        const id = howl.play();
+        howl.pos(worldPos.x, worldPos.y || 0.02, worldPos.z, id);
+        return;
+      } catch {}
+    }
+    playPoliceSirenPulse();
+  }
+
   return {
     preload,
     toggle,
     setEnabled,
     update,
+    setListenerPosition,
+    playSpatialSiren,
     playLapChime,
     playRaceFinishFanfare,
     playRailImpact,
