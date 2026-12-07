@@ -1,0 +1,21 @@
+Seattle Queen Anne map preview data
+
+Building outlines:
+City of Seattle, Building Outlines 2023. The dataset description says the outlines
+were hand-drawn from King County 2023 orthophoto imagery by Eagleview Corp. Layer
+metadata copyright text: Enterprise GIS Data Team.
+Source: https://data-seattlecitygis.opendata.arcgis.com/datasets/building-outlines-2023/explore
+
+Street geometry:
+City of Seattle Department of Transportation, Seattle Streets. Layer metadata
+copyright text: Seattle Dept of Transportation, multiple Divisions.
+Source: https://data-seattlecitygis.opendata.arcgis.com/datasets/seattle-streets/explore
+
+Terms:
+Seattle GeoData says its data are free to use and share subject to its Terms of Use.
+Review the current terms and dataset-specific notices before redistribution:
+https://data-seattlecitygis.opendata.arcgis.com/pages/terms-of-use
+
+These are filtered, local snapshots for a small Queen Anne / Kerry Park area. The
+building snapshot contains footprint geometry only; preview heights are estimates.
+The Seattle data are not relicensed under the repository's software license.
